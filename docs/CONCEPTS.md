@@ -66,6 +66,41 @@ If a worker dies, someone else must take its job, so ownership has a deadline an
 not know that its lease ran out. Checking the token and the deadline inside the publication transaction, on the database clock, is
 what stops it. Processing is therefore *at least once*, and publication *at most once* per generation.
 
+## Why an agent has to check twice
+
+A guarded read proves that text was current *when it was read*. An agent then spends time preparing an answer, and the source can
+change meanwhile. So it keeps a **handle** (artifact ID and revision ID) for everything it used, and asks right before answering:
+"are exactly these revisions still current?" See `ContextRevalidation` and `examples/agent.py`.
+
+Three details matter:
+
+- **It checks the old handles, not the latest artifact.** "Is there something fresh?" would say yes after a rebuild, while the
+  prepared answer still contains the old text. A new handle does not repair an old answer.
+- **All handles go into one SQL statement.** Checked one by one, each could be valid at its own moment, although the set was never
+  valid as a whole.
+- **Valid is not a lease.** It describes one snapshot. A change a millisecond later is possible. Closing that gap completely would
+  need the action itself to happen inside the same database transaction, which an email or a chat reply cannot do.
+
+A rebuilt revision with identical sources is rejected as well. That is stricter than necessary, and it keeps the rule simple: this
+exact revision, or start over.
+
+## MCP is an adapter, not the safety mechanism
+
+MCP is a standard way for AI clients to discover and call tools. The server in `integrations/mcp` translates tool calls into HTTP
+calls and holds no rules of its own. Remove it and every guarantee still stands. Its tools are marked read-only, but that is a hint
+for clients. The actual limit is the read token, which the API enforces.
+
+*Alternative:* put the freshness check into the MCP server. Then every other client would need its own copy of the rule.
+
+## Tracing work that waits in a queue
+
+A trace is a tree of timed steps, usually one per request. That does not fit a rebuild that starts later, may run several times, and
+was caused by a request answered long ago. So the outbox event and the job each store the ID of the span that caused them
+(`trace_parent`, migration V2). The worker starts a *new* trace and adds a **link** to that ID. See `Tracing.linkedSpan`.
+
+Telemetry must never decide anything. Spans leave through a bounded background queue and are dropped when the collector is away. A
+test keeps the exporter stuck for its whole run and checks that updates, reads and rebuilds still work.
+
 ## What it costs
 
 - **Availability.** After a change, dependent artifacts are blocked until rebuilt. The benchmark reports this next to safety.
@@ -73,6 +108,9 @@ what stops it. Processing is therefore *at least once*, and publication *at most
 - **Hot sources.** Publications that share a source take turns, because each locks the source row.
 
 ## Questions to expect
+
+**Does revalidation make agent answers correct?** No. It makes sure that an answer was not prepared from text that had already been
+replaced when the check ran. The model can still misread current text, and an agent can forget to declare an input.
 
 **Isn't this just cache invalidation?** Invalidation tells caches that something changed. This makes serving and publishing depend on
 proof that nothing did.
@@ -86,4 +124,5 @@ impossible.
 metadata (a replica may lag, so never for the freshness check), and measure before adding a broker.
 
 **How do you know the tests work?** Each fence was removed on purpose to see the suite fail. That showed one stress test could not
-fail, and it was fixed.
+fail, and it was fixed. Later the same test hung instead of failing on an overloaded machine and hid the reason. Now it stops its
+background threads and reports.

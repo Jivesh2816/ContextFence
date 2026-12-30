@@ -4,7 +4,7 @@ Version-aware context reliability for AI applications. When a source document ch
 extractions and answers were derived from it, stops serving them at once, rebuilds only those, and keeps slow jobs from publishing
 results built from the old text.
 
-It is a Java and PostgreSQL backend with a Python client and an operator console. It is not a chatbot or a vector database.
+It is a Java and PostgreSQL backend with a Python client, read-only MCP tools for agents, and an operator console. It is not a chatbot or a vector database.
 
 ## Try it
 
@@ -12,6 +12,7 @@ Needs Docker, Bash and Python 3.11+. No API keys, no paid services, fictional do
 
 ```bash
 ./scripts/run-demo.sh          # start the stack and run the race demo
+./scripts/run-agent-demo.sh    # an agent over MCP discards an answer whose context went stale
 docker compose up -d           # add the console at http://localhost:3000
 ```
 
@@ -49,6 +50,42 @@ curl -H "Authorization: Bearer local-demo-reader" localhost:8080/api/v1/workspac
 
 The API is documented at http://localhost:8080/docs while the stack runs.
 
+## Use it from an agent
+
+A guarded read is only as good as the moment it happened. An agent may think for ten seconds, and the policy can change in those
+ten seconds. So it keeps the handle (artifact and revision ID) of everything it read and checks exactly those handles right before
+it answers:
+
+```python
+contexts = [cf.get_artifact(id) for id in needed]          # each one has to be Fresh
+draft = model(contexts)
+if isinstance(cf.revalidate_context(c.handle for c in contexts), Valid):
+    answer(draft)
+else:
+    discard(draft)                                          # read again and prepare a new answer, or say you cannot
+```
+
+The same calls are available as four read-only MCP tools: `get_fresh_context`, `check_context_version`, `get_data_provenance` and
+`revalidate_context`. Example client configuration:
+
+```json
+{
+  "mcpServers": {
+    "contextfence": {
+      "command": "contextfence-mcp",
+      "env": {
+        "CONTEXTFENCE_API_URL": "http://127.0.0.1:8080",
+        "CONTEXTFENCE_WORKSPACE_ID": "<workspace UUID>",
+        "CONTEXTFENCE_READ_TOKEN": "local-demo-reader"
+      }
+    }
+  }
+}
+```
+
+Install it with `pip install -e sdk/python -e integrations/mcp`. Workspace and token belong to the server process. No tool accepts
+them, so a model can neither see nor change them.
+
 ## How it works
 
 ```mermaid
@@ -76,25 +113,55 @@ flowchart LR
 that validated it. An outdated build cannot be published after a newer source version has committed.
 
 **Not guaranteed:** that the source is true, that a model used the content correctly, or that nothing changes after the check. A
-client that stores a payload and reuses it later is outside the guarantee. A read that overlaps an update may see the state just
+client that stores a payload and reuses it later without revalidating is outside the guarantee. A read that overlaps an update may see the state just
 before it. The price is availability: affected artifacts are blocked until they are rebuilt.
+
+Revalidation moves the check closer to the answer. It does not remove the last gap: a source can still change between the check and
+the reply, and the service cannot know about inputs that an agent does not declare.
 
 ## Benchmark
 
 <!-- results:start -->
 | Graph | Strategy | Obsolete payloads | Reads answered with current data | Executions per update | Recovery p95 |
 |---|---|---:|---:|---:|---:|
-| [sparse](benchmarks/results/sparse/REPORT.md) | TTL cache, unguarded | 293 of 6,421 (4.6%) | 95.4% | 24.3 | n/a |
-| [sparse](benchmarks/results/sparse/REPORT.md) | Guarded, rebuild everything | 0 of 2,716 (0.0%) | 89.9% | 18.2 | 15.2 s |
-| [sparse](benchmarks/results/sparse/REPORT.md) | ContextFence, selective rebuild | 0 of 4,362 (0.0%) | 99.0% | 4.1 | 0.8 s |
-| [dense](benchmarks/results/dense/REPORT.md) | TTL cache, unguarded | 2,634 of 6,391 (41.2%) | 58.8% | 24.6 | n/a |
-| [dense](benchmarks/results/dense/REPORT.md) | Guarded, rebuild everything | 0 of 1,591 (0.0%) | 43.8% | 23.5 | 19.5 s |
-| [dense](benchmarks/results/dense/REPORT.md) | ContextFence, selective rebuild | 0 of 3,370 (0.0%) | 77.1% | 30.0 | 7.5 s |
+| [sparse](benchmarks/results/sparse/REPORT.md) | TTL cache, unguarded | 292 of 6,414 (4.6%) | 95.4% | 24.3 | n/a |
+| [sparse](benchmarks/results/sparse/REPORT.md) | Guarded, rebuild everything | 0 of 3,107 (0.0%) | 90.5% | 23.4 | 14.4 s |
+| [sparse](benchmarks/results/sparse/REPORT.md) | ContextFence, selective rebuild | 0 of 4,389 (0.0%) | 99.1% | 4.1 | 0.9 s |
+| [dense](benchmarks/results/dense/REPORT.md) | TTL cache, unguarded | 2,624 of 6,379 (41.1%) | 58.9% | 24.6 | n/a |
+| [dense](benchmarks/results/dense/REPORT.md) | Guarded, rebuild everything | 0 of 1,509 (0.0%) | 44.3% | 21.6 | 17.6 s |
+| [dense](benchmarks/results/dense/REPORT.md) | ContextFence, selective rebuild | 0 of 3,219 (0.0%) | 79.3% | 31.6 | 6.5 s |
 
-One laptop, 100 artifacts, simulated 20 ms processor, commit 2c40e07.
+One laptop, 100 artifacts, simulated 20 ms processor, commit 80640c4+uncommitted.
 <!-- results:end -->
 
 Rerun with `./scripts/run-benchmark.sh sparse dense` (about six minutes). Methods and limits are in each report.
+
+<!-- agent:start -->
+An agent that reads over MCP, with a source change forced between its read and its answer:
+
+| Agent | Obsolete answers | Discarded and recovered | Answers with the database down | Added by the check, p50 / p95 |
+|---|---:|---:|---:|---:|
+| Trusts its first read | 40 of 40 | 0 | 3 of 3 | none |
+| Revalidates before answering | 0 of 40 | 40 | 0 of 3 | 27 / 36 ms |
+
+A change right *after* the check still gets through (20 of 20). [Report](benchmarks/results/agent/REPORT.md).
+<!-- agent:end -->
+
+## Tracing
+
+`./scripts/run-agent-demo.sh --trace` adds a local [Jaeger](https://www.jaegertracing.io/) (http://localhost:16686) and exports the
+OpenTelemetry traces of the run. [This recorded run](docs/evidence/agent-trace.txt) shows both sides of the race:
+
+```text
+trace 6733bd0a   agent -> MCP tool -> HTTP -> contextfence.context.revalidate  STALE SOURCE_VERSION_CHANGED
+trace ba43ce92   contextfence.source.update  intake-hours  v2
+trace 72da3843   contextfence.dispatch                      ^ caused by contextfence.source.update
+trace 0f2ab409   contextfence.job.attempt  hours  PUBLISHED ^ caused by contextfence.dispatch
+trace a8470a1f   contextfence.artifact.publish  REJECTED STALE_INPUT
+```
+
+Tracing is off unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set. Spans carry IDs, versions and outcomes, never content. With the
+collector down or hanging, spans are dropped and nothing else changes.
 
 ## Tests
 
@@ -102,7 +169,8 @@ Rerun with `./scripts/run-benchmark.sh sparse dense` (about six minutes). Method
 |---|---|
 | `./scripts/test-backend.sh` | Unit and integration tests against real PostgreSQL and Redis: races at exact checkpoints, cut connections, crash recovery, a seeded concurrency run. Needs JDK 21. `cd backend && ./mvnw verify` does the same without the speed-ups. |
 | `$(./scripts/python-env.sh) -m pytest sdk/python` | Python client |
-| `$(./scripts/python-env.sh) -m pytest benchmarks` | The benchmark's own judge |
+| `$(./scripts/python-env.sh) -m pytest integrations/mcp` | MCP tools, through a real stdio session |
+| `$(./scripts/python-env.sh) -m pytest benchmarks` | The judges of the benchmark and the agent evaluation |
 | `$(./scripts/python-env.sh) scripts/worker_crash_test.py` | Kills a real worker container mid-build |
 | `cd console && npm test && npm run build` | Console |
 
@@ -116,6 +184,7 @@ they are published and when they are read.
 
 ## Known limits
 
+- Not built, by choice: cloud deployment, a processor that calls a real model, and a classifier for the meaning of a change.
 - Built and measured on one machine. No production deployment, high availability, backup or multi-region story.
 - Two static roles (admin and reader), not user accounts. Read tokens can be limited to workspaces.
 - Recipes are immutable; changing one means registering a new artifact. Sources cannot be deleted.

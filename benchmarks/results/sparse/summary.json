@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T22:13:31+00:00",
+  "generatedAt": "2026-12-30T23:32:30+00:00",
   "profile": {
     "name": "sparse",
     "sources": 20,
@@ -31,102 +31,102 @@
     "dockerMemoryGiB": 3.7,
     "dockerVersion": "29.7.2",
     "python": "3.13.9",
-    "commit": "2c40e07"
+    "commit": "80640c4+uncommitted"
   },
   "strategies": [
     {
       "id": "ttl",
       "label": "TTL cache, unguarded",
-      "reads": 6421,
-      "returned": 6421,
+      "reads": 6414,
+      "returned": 6414,
       "blockedStale": 0,
       "missing": 0,
       "unavailable": 0,
-      "eligible": 6421,
-      "obsolete": 293,
+      "eligible": 6414,
+      "obsolete": 292,
       "excludedOverlapping": 0,
       "updates": 24,
       "affectedArtifacts": 98,
       "executions": 584,
       "publications": 584,
       "rejected": 0,
-      "obsoleteRate": 0.04563152156984893,
-      "currentAvailability": 0.954368478430151,
+      "obsoleteRate": 0.04552541315871531,
+      "currentAvailability": 0.9544745868412847,
       "currentAvailabilityRange": [
-        0.9367977528089888,
-        0.9677720691265763
+        0.9369453526389537,
+        0.9682094436652642
       ],
       "executionsPerUpdate": 24.333333333333332,
       "executionsPerUpdateRange": [
-        24.125,
-        24.5
+        24.25,
+        24.375
       ],
       "affectedPerUpdate": 4.083333333333333,
-      "publicationsPerSecond": 16.21322509020261,
+      "publicationsPerSecond": 16.217712091775372,
       "recoveryP50Ms": null,
       "recoveryP95Ms": null,
       "recoverySamples": 0,
       "readP50Ms": 0.013,
-      "readP95Ms": 20.484,
-      "readP99Ms": 37.668
+      "readP95Ms": 20.458,
+      "readP99Ms": 38.46
     },
     {
       "id": "global",
       "label": "Guarded, rebuild everything",
-      "reads": 3021,
-      "returned": 2717,
-      "blockedStale": 304,
+      "reads": 3439,
+      "returned": 3112,
+      "blockedStale": 327,
       "missing": 0,
       "unavailable": 0,
-      "eligible": 2716,
+      "eligible": 3107,
       "obsolete": 0,
-      "excludedOverlapping": 1,
+      "excludedOverlapping": 5,
       "updates": 24,
       "affectedArtifacts": 98,
-      "executions": 436.0,
-      "publications": 410,
-      "rejected": 26,
+      "executions": 562.0,
+      "publications": 529,
+      "rejected": 33,
       "obsoleteRate": 0.0,
-      "currentAvailability": 0.89937106918239,
+      "currentAvailability": 0.9049142192497819,
       "currentAvailabilityRange": [
-        0.854289071680376,
-        0.9209344115004492
+        0.8702064896755162,
+        0.9240875912408759
       ],
-      "executionsPerUpdate": 18.166666666666668,
+      "executionsPerUpdate": 23.416666666666668,
       "executionsPerUpdateRange": [
-        14.0,
-        21.875
+        18.0,
+        34.0
       ],
       "affectedPerUpdate": 4.083333333333333,
-      "publicationsPerSecond": 11.38572023313905,
-      "recoveryP50Ms": 10319.7,
-      "recoveryP95Ms": 15224.2,
+      "publicationsPerSecond": 14.682209270052734,
+      "recoveryP50Ms": 7446.4,
+      "recoveryP95Ms": 14405.2,
       "recoverySamples": 24,
-      "readP50Ms": 20.819,
-      "readP95Ms": 61.628,
-      "readP99Ms": 115.302
+      "readP50Ms": 17.194,
+      "readP95Ms": 44.662,
+      "readP99Ms": 74.77
     },
     {
       "id": "selective",
       "label": "ContextFence, selective rebuild",
-      "reads": 4409,
-      "returned": 4366,
-      "blockedStale": 43,
+      "reads": 4430,
+      "returned": 4391,
+      "blockedStale": 39,
       "missing": 0,
       "unavailable": 0,
-      "eligible": 4362,
+      "eligible": 4389,
       "obsolete": 0,
-      "excludedOverlapping": 4,
+      "excludedOverlapping": 2,
       "updates": 24,
       "affectedArtifacts": 98,
       "executions": 98.0,
       "publications": 98,
       "rejected": 0,
       "obsoleteRate": 0.0,
-      "currentAvailability": 0.9902472215921978,
+      "currentAvailability": 0.991196388261851,
       "currentAvailabilityRange": [
-        0.9844213649851632,
-        0.9939686369119421
+        0.9823446327683616,
+        0.9968944099378882
       ],
       "executionsPerUpdate": 4.083333333333333,
       "executionsPerUpdateRange": [
@@ -134,36 +134,36 @@
         6.25
       ],
       "affectedPerUpdate": 4.083333333333333,
-      "publicationsPerSecond": 2.7206263299102598,
-      "recoveryP50Ms": 414.0,
-      "recoveryP95Ms": 770.3,
+      "publicationsPerSecond": 2.719516875149799,
+      "recoveryP50Ms": 385.9,
+      "recoveryP95Ms": 924.8,
       "recoverySamples": 24,
-      "readP50Ms": 11.182,
-      "readP95Ms": 21.036,
-      "readP99Ms": 35.209
+      "readP50Ms": 11.29,
+      "readP95Ms": 19.678,
+      "readP99Ms": 29.483
     }
   ],
   "guardedReadLatency": [
     {
       "mode": "warm",
       "samples": 1000,
-      "p50Ms": 4.81,
-      "p95Ms": 6.73,
-      "p99Ms": 8.95
+      "p50Ms": 6.7,
+      "p95Ms": 10.78,
+      "p99Ms": 17.42
     },
     {
       "mode": "cold",
       "samples": 1000,
-      "p50Ms": 7.02,
-      "p95Ms": 13.69,
-      "p99Ms": 26.79
+      "p50Ms": 11.2,
+      "p95Ms": 19.71,
+      "p99Ms": 35.15
     },
     {
       "mode": "redisDown",
       "samples": 1000,
-      "p50Ms": 5.48,
-      "p95Ms": 10.17,
-      "p99Ms": 18.07
+      "p50Ms": 9.87,
+      "p95Ms": 20.92,
+      "p99Ms": 110.22
     }
   ]
 }

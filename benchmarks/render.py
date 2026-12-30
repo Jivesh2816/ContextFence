@@ -11,6 +11,26 @@ from report import write_report
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
+def agent_section(summary: dict) -> str:
+    """Totals over the forced schedules. The two cases outside the guarantee are named, not averaged in."""
+    rows = {(r["scenario"], r["strategy"]): r for r in summary["results"]}
+    changed = ["update_before_check", "one_of_two_changes"]
+    lines = ["<!-- agent:start -->",
+             "An agent that reads over MCP, with a source change forced between its read and its answer:", "",
+             "| Agent | Obsolete answers | Discarded and recovered | Answers with the database down | Added by the check, p50 / p95 |",
+             "|---|---:|---:|---:|---:|"]  # fmt: skip
+    for strategy, label in (("read_only", "Trusts its first read"), ("read_and_revalidate", "Revalidates before answering")):
+        mine = [rows[(s, strategy)] for s in changed]
+        down, calm = rows[("database_down", strategy)], rows[("no_update", strategy)]
+        check = "none" if calm["checkP50Ms"] is None else f"{calm['checkP50Ms']:.0f} / {calm['checkP95Ms']:.0f} ms"
+        lines.append(f"| {label} | {sum(r['obsoleteAnswers'] for r in mine)} of {sum(r['runs'] for r in mine)} | "
+                     f"{sum(r['recoveredRuns'] for r in mine)} | {down['answered']} of {down['runs']} | {check} |")  # fmt: skip
+    after = rows[("update_after_check", "read_and_revalidate")]
+    lines += ["", f"A change right *after* the check still gets through ({after['obsoleteAnswers']} of {after['runs']}). "
+              "[Report](benchmarks/results/agent/REPORT.md).", "<!-- agent:end -->"]  # fmt: skip
+    return "\n".join(lines)
+
+
 def main() -> None:
     table = ["| Graph | Strategy | Obsolete payloads | Reads answered with current data | Executions per update | Recovery p95 |",
              "|---|---|---:|---:|---:|---:|"]  # fmt: skip
@@ -26,10 +46,12 @@ def main() -> None:
                          f"{s['obsolete']:,} of {s['eligible']:,} ({s['obsoleteRate'] * 100:.1f}%) | "
                          f"{s['currentAvailability'] * 100:.1f}% | {s['executionsPerUpdate']:.1f} | {recovery} |")  # fmt: skip
     table += ["", f"One laptop, 100 artifacts, simulated 20 ms processor, commit {', '.join(sorted(commits))}."]
+    agent = json.loads((ROOT / "benchmarks" / "results" / "agent" / "summary.json").read_text(encoding="utf-8"))
     readme = ROOT / "README.md"
     text = readme.read_text(encoding="utf-8")
     body = "<!-- results:start -->\n" + "\n".join(table) + "\n<!-- results:end -->"
     text = re.sub(r"<!-- results:start -->.*<!-- results:end -->", lambda _: body, text, flags=re.S)
+    text = re.sub(r"<!-- agent:start -->.*<!-- agent:end -->", lambda _: agent_section(agent), text, flags=re.S)
     readme.write_text(text, encoding="utf-8", newline="\n")
 
 

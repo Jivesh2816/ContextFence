@@ -22,6 +22,12 @@ export interface BenchmarkSummary {
   guardedReadLatency: { mode: "warm" | "cold" | "redisDown"; samples: number; p50Ms: number; p95Ms: number; p99Ms: number }[];
 }
 
+export interface AgentRow {
+  scenario: string; strategy: "read_only" | "read_and_revalidate"; runs: number; answered: number; obsoleteAnswers: number;
+  discardedAnswers: number; abstained: number; checkP50Ms: number | null; checkP95Ms: number | null;
+}
+export interface AgentSummary { environment: { commit: string }; results: AgentRow[] }
+
 /** Reads a generated result file. A missing file is a normal state; nothing is ever filled in. */
 export async function readResult<T>(...segments: string[]): Promise<T | null> {
   try {

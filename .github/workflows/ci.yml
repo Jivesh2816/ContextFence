@@ -47,8 +47,9 @@ jobs:
       - uses: actions/setup-python@v7
         with: {python-version: "3.13"}
       - run: echo "PY=$(scripts/python-env.sh)" >> "$GITHUB_ENV"
-      - run: $PY -m ruff check sdk/python benchmarks examples
+      - run: $PY -m ruff check sdk/python integrations/mcp benchmarks examples
       - run: $PY -m pytest -q sdk/python
+      - run: $PY -m pytest -q integrations/mcp
       - run: $PY -m pytest -q benchmarks
 
   end-to-end:
@@ -62,8 +63,10 @@ jobs:
         with: {python-version: "3.13"}
       - run: ./scripts/run-demo.sh
       - run: $(scripts/python-env.sh) scripts/worker_crash_test.py
+      - run: ./scripts/run-agent-demo.sh --trace
       - run: docker compose down -v
       - run: ./scripts/run-benchmark.sh smoke --out /tmp/bench
+      - run: ./scripts/run-benchmark.sh agent --repetitions 3 --outages 1 --out /tmp/bench/agent
       - name: Logs
         if: failure()
         run: docker compose logs --tail 200

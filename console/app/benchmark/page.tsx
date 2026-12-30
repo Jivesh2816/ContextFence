@@ -1,5 +1,5 @@
 import { BarChart, type Bar } from "@/components/bar-chart";
-import { readResult, type BenchmarkSummary, type StrategyResult } from "@/lib/results";
+import { readResult, type AgentSummary, type BenchmarkSummary, type StrategyResult } from "@/lib/results";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +10,7 @@ const LATENCY = { warm: "Redis warm", cold: "Redis emptied before each round", r
 export default async function Benchmark() {
   const results = (await Promise.all(["sparse", "dense"].map((name) => readResult<BenchmarkSummary>(name, "summary.json"))))
     .filter((r) => r !== null);
+  const agent = await readResult<AgentSummary>("agent", "summary.json");
   return (
     <>
       <h1>Benchmark</h1>
@@ -18,9 +19,47 @@ export default async function Benchmark() {
       </p>
       {results.length === 0 && <p className="empty">No results yet. Run <code>./scripts/run-benchmark.sh sparse dense</code> to produce them.</p>}
       {results.map((r) => <Result key={r.profile.name} result={r} />)}
+      {agent && <Agent summary={agent} />}
     </>
   );
 }
+
+const SCENARIOS: Record<string, string> = {
+  no_update: "Nothing changes",
+  update_before_check: "The source changes while the answer is prepared",
+  one_of_two_changes: "One of two contexts changes",
+  same_sources_rebuilt: "A new revision from the same sources",
+  database_down: "PostgreSQL is down at the check",
+  overlapping_update: "Not covered: the update runs during the check",
+  update_after_check: "Not covered: the source changes after the check",
+};
+
+function Agent({ summary }: { summary: AgentSummary }) {
+  return (
+    <section className="result">
+      <h2>Agent answers</h2>
+      <p className="muted">
+        A deterministic agent reads over MCP. The schedule forces each event between its read and its answer, so these are not
+        estimates of how often that happens.
+      </p>
+      <div className="scroll">
+        <table>
+          <thead><tr><th>Event</th><th>Agent</th><th className="num">Runs</th><th className="num">Obsolete answers</th><th className="num">Discarded</th>
+            <th className="num">No answer</th><th className="num">Check p50</th><th className="num">Check p95</th></tr></thead>
+          <tbody>{summary.results.map((r) => (
+            <tr key={r.scenario + r.strategy}>
+              <td>{SCENARIOS[r.scenario] ?? r.scenario}</td><td>{r.strategy === "read_only" ? "trusts its first read" : "revalidates"}</td>
+              <td className="num">{r.runs}</td><td className="num">{r.obsoleteAnswers}</td><td className="num">{r.discardedAnswers}</td>
+              <td className="num">{r.abstained}</td><td className="num">{milliseconds(r.checkP50Ms)}</td><td className="num">{milliseconds(r.checkP95Ms)}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <p className="muted small">Commit <code>{summary.environment.commit}</code>. Raw runs are in <code>benchmarks/results/agent</code>.</p>
+    </section>
+  );
+}
+
+const milliseconds = (v: number | null) => (v === null ? "–" : `${Math.round(v)} ms`);
 
 function Result({ result }: { result: BenchmarkSummary }) {
   const { profile: p, environment: e, strategies } = result;

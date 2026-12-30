@@ -5,19 +5,21 @@ import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties("contextfence")
-public record ContextFenceProperties(Auth auth, Limits limits, Worker worker) {
+public record ContextFenceProperties(Auth auth, Limits limits, Cache cache, Worker worker) {
 
     /** An empty {@code readTokenWorkspaces} list means the read token may read every workspace. */
     public record Auth(String adminToken, String readToken, List<String> readTokenWorkspaces) {}
 
     public record Limits(int maxPayloadBytes, int maxConfigBytes, int maxFanIn, int maxSources, int maxArtifacts) {}
 
+    public record Cache(boolean enabled, Duration ttl, Duration pauseAfterError) {}
+
     public record Worker(
             int executorThreads,
             Duration pollInterval,
             Duration lease,
             Duration heartbeat,
-            int maxFailures,
+            int maxRetries,
             Duration retryBase,
             Duration waitBase,
             Duration waitMax,

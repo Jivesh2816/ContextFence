@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -50,8 +51,65 @@ public class JobQueue {
                     select id from jobs where state = 'RUNNING' and lease_expires_at <= clock_timestamp()
                     order by lease_expires_at limit 1 for update skip locked""")
                     .query(UUID.class).optional();
-            return expired.map(this::start);
+            return expired.flatMap(this::reclaim);
         });
+    }
+
+    /** The previous owner went silent: close its attempt and take over, unless this job keeps killing its workers. */
+    private Optional<ClaimedJob> reclaim(UUID id) {
+        ClaimedJob abandoned = jdbc.sql("""
+                select j.id as job_id, j.artifact_id, d.workspace_id, j.generation, j.attempt_count as attempt_number,
+                       j.failures, j.lease_token, d.recipe_type, d.config::text as config_json
+                from jobs j join artifact_defs d on d.id = j.artifact_id where j.id = :id""")
+                .param("id", id).query(ClaimedJob.class).single();
+        if (abandoned.failures() >= config.maxRetries()) {
+            deadLetterInTx(abandoned, "LEASE_LOST", "LEASE_EXPIRED_REPEATEDLY");
+            return Optional.empty();
+        }
+        finishAttempt(abandoned, "LEASE_LOST", "LEASE_EXPIRED");
+        jdbc.sql("update jobs set failures = failures + 1 where id = :id").param("id", id).update();
+        audit.job(abandoned.workspaceId(), abandoned.artifactId(), id, "JOB_RECLAIMED",
+                Map.of("generation", abandoned.generation(), "abandonedAttempt", abandoned.attemptNumber()));
+        return Optional.of(start(id));
+    }
+
+    /** Extends a lease that is still valid. A false result means ownership is gone for good. */
+    public boolean extendLease(ClaimedJob job) {
+        return tx.write(() -> jdbc.sql("""
+                update jobs set lease_expires_at = clock_timestamp() + cast(:lease as interval)
+                where id = :id and state = 'RUNNING' and lease_token = :token and lease_expires_at > clock_timestamp()""")
+                .param("lease", interval(config.lease())).param("id", job.jobId())
+                .param("token", job.leaseToken()).update()) == 1;
+    }
+
+    /** Transient processing failure: try again later with growing, jittered delay, a bounded number of times. */
+    public void retryLater(ClaimedJob job, String reason) {
+        if (job.failures() >= config.maxRetries()) {
+            deadLetter(job, "RETRIES_EXHAUSTED:" + reason);
+            return;
+        }
+        Duration backoff = Backoff.exponential(config.retryBase(), job.failures() + 1, config.waitMax());
+        Duration delay = backoff.plusMillis(ThreadLocalRandom.current().nextLong(backoff.toMillis() / 5 + 1));
+        tx.write(() -> {
+            int queued = jdbc.sql("""
+                    update jobs set state = 'QUEUED', lease_token = null, lease_expires_at = null,
+                                    failures = failures + 1, last_reason = :reason,
+                                    next_run_at = clock_timestamp() + cast(:delay as interval)
+                    where id = :id and state = 'RUNNING' and lease_token = :token""")
+                    .param("reason", reason).param("delay", interval(delay))
+                    .param("id", job.jobId()).param("token", job.leaseToken()).update();
+            if (queued == 1) {
+                finishAttempt(job, "FAILED", reason);
+                audit.job(job.workspaceId(), job.artifactId(), job.jobId(), "JOB_RETRY_SCHEDULED",
+                        Map.of("reason", reason, "attempt", job.attemptNumber(), "delayMs", delay.toMillis()));
+            }
+            return null;
+        });
+    }
+
+    /** Permanent failure. An already published revision stays available if it is still fresh. */
+    public void deadLetter(ClaimedJob job, String reason) {
+        tx.write(() -> deadLetterInTx(job, "FAILED", reason));
     }
 
     private ClaimedJob start(UUID job) {

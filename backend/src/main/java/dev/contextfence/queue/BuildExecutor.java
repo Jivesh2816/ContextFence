@@ -4,16 +4,24 @@ import dev.contextfence.artifact.CapturedInputs;
 import dev.contextfence.artifact.InputCapture;
 import dev.contextfence.artifact.PayloadCodec;
 import dev.contextfence.artifact.PublicationService;
+import dev.contextfence.cache.PayloadCache;
 import dev.contextfence.config.Checkpoints;
+import dev.contextfence.config.ContextFenceProperties;
 import dev.contextfence.processor.Processor;
 import dev.contextfence.processor.ProcessorRegistry;
+import java.time.Duration;
 import java.util.Optional;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Runs one job attempt: claim, pin inputs, compute without any transaction open, then try to publish. */
 @Component
 public class BuildExecutor {
+    private static final Logger log = LoggerFactory.getLogger(BuildExecutor.class);
+
     private final JobQueue jobs;
     private final InputCapture capture;
     private final ProcessorRegistry processors;
@@ -21,9 +29,14 @@ public class BuildExecutor {
     private final PayloadCodec codec;
     private final JsonMapper json;
     private final Checkpoints checkpoints;
+    private final LeaseHeartbeat heartbeat;
+    private final PayloadCache cache;
+    /** Stands in for the cost of a real model call in demos and benchmarks. */
+    private final Duration processingDelay;
 
     BuildExecutor(JobQueue jobs, InputCapture capture, ProcessorRegistry processors, PublicationService publication,
-            PayloadCodec codec, JsonMapper json, Checkpoints checkpoints) {
+            PayloadCodec codec, JsonMapper json, Checkpoints checkpoints,
+            LeaseHeartbeat heartbeat, PayloadCache cache, ContextFenceProperties properties) {
         this.jobs = jobs;
         this.capture = capture;
         this.processors = processors;
@@ -31,6 +44,9 @@ public class BuildExecutor {
         this.codec = codec;
         this.json = json;
         this.checkpoints = checkpoints;
+        this.heartbeat = heartbeat;
+        this.cache = cache;
+        this.processingDelay = properties.worker().processingDelay();
     }
 
     public enum Outcome { PUBLISHED, REJECTED, SUPERSEDED, WAITING, FAILED }
@@ -55,13 +71,39 @@ public class BuildExecutor {
     }
 
     private Outcome build(ClaimedJob job, CapturedInputs inputs) {
-        checkpoints.reached(Checkpoints.Point.WORKER_AFTER_CAPTURE, job.artifactId());
-        Processor processor = processors.find(job.recipeType()).orElseThrow();
-        byte[] payload = codec.encode(processor.process(json.readTree(job.configJson()), inputs.inputs()));
-        if (publication.publish(job, inputs, payload) instanceof PublicationService.Result.Published) {
+        byte[] payload;
+        // Only processing failures are handled here. If the database fails, the lease expires and the job is reclaimed.
+        try (LeaseHeartbeat.Handle ignored = heartbeat.keepAlive(job)) {
+            checkpoints.reached(Checkpoints.Point.WORKER_AFTER_CAPTURE, job.artifactId());
+            payload = process(job, inputs);
+        } catch (Processor.PermanentFailure e) {
+            jobs.deadLetter(job, e.getMessage());
+            return Outcome.FAILED;
+        } catch (RuntimeException e) {
+            log.warn("processing job {} attempt {} failed", job.jobId(), job.attemptNumber(), e);
+            jobs.retryLater(job, "PROCESSOR_ERROR:" + e.getClass().getSimpleName());
+            return Outcome.FAILED;
+        }
+        if (publication.publish(job, inputs, payload)
+                instanceof PublicationService.Result.Published(UUID revision, String sha256)) {
+            cache.put(new PayloadCache.Key(job.workspaceId(), job.artifactId(), revision, sha256), payload);
             jobs.wakeDependents(job.artifactId());
             return Outcome.PUBLISHED;
         }
         return Outcome.REJECTED;
+    }
+
+    private byte[] process(ClaimedJob job, CapturedInputs inputs) {
+        Processor processor = processors.find(job.recipeType())
+                .orElseThrow(() -> new Processor.PermanentFailure("UNKNOWN_RECIPE"));
+        if (processingDelay.isPositive()) {
+            try {
+                Thread.sleep(processingDelay);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("interrupted", e);
+            }
+        }
+        return codec.encode(processor.process(json.readTree(job.configJson()), inputs.inputs()));
     }
 }

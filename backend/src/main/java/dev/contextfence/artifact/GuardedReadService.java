@@ -3,6 +3,7 @@ package dev.contextfence.artifact;
 import dev.contextfence.artifact.ArtifactQueries.Candidate;
 import dev.contextfence.artifact.ArtifactQueries.ManifestEntry;
 import dev.contextfence.artifact.ArtifactQueries.Verdict;
+import dev.contextfence.cache.PayloadCache;
 import dev.contextfence.config.Checkpoints;
 import dev.contextfence.config.Hashing;
 import dev.contextfence.web.ApiException;
@@ -23,11 +24,13 @@ class GuardedReadService {
 
     private final ArtifactQueries queries;
     private final PayloadCodec codec;
+    private final PayloadCache cache;
     private final Checkpoints checkpoints;
 
-    GuardedReadService(ArtifactQueries queries, PayloadCodec codec, Checkpoints checkpoints) {
+    GuardedReadService(ArtifactQueries queries, PayloadCodec codec, PayloadCache cache, Checkpoints checkpoints) {
         this.queries = queries;
         this.codec = codec;
+        this.cache = cache;
         this.checkpoints = checkpoints;
     }
 
@@ -35,10 +38,18 @@ class GuardedReadService {
         Verdict verdict = null;
         for (int i = 0; i < MAX_CANDIDATES; i++) {
             Candidate candidate = queries.candidate(workspace, artifact).orElseThrow(() -> ApiException.notFound("artifact"));
-            byte[] payload = candidate.revisionId() == null ? null : queries.payload(candidate.revisionId());
-            if (payload != null && !Hashing.sha256(payload).equals(candidate.sha256())) {
-                log.error("stored payload of revision {} does not match its hash", candidate.revisionId());
-                return ReadResult.unavailable(artifact);
+            byte[] payload = null;
+            if (candidate.revisionId() != null) {
+                var key = new PayloadCache.Key(workspace, artifact, candidate.revisionId(), candidate.sha256());
+                payload = cache.get(key).orElse(null);
+                if (payload == null) {
+                    payload = queries.payload(candidate.revisionId());
+                    if (!Hashing.sha256(payload).equals(candidate.sha256())) {
+                        log.error("stored payload of revision {} does not match its hash", candidate.revisionId());
+                        return ReadResult.unavailable(artifact);
+                    }
+                    cache.put(key, payload);
+                }
             }
             checkpoints.reached(Checkpoints.Point.READ_BEFORE_VALIDATION, artifact);
 

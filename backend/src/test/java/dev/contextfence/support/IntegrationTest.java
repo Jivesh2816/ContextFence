@@ -28,6 +28,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
@@ -39,6 +40,10 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @Import(IntegrationTest.TestBeans.class)
 public abstract class IntegrationTest {
     protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine").withReuse(true);
+    private static final GenericContainer<?> REDIS =
+            new GenericContainer<>("redis:7.4-alpine").withExposedPorts(6379).withReuse(true);
+    protected static TcpProxy databaseLink;
+    protected static TcpProxy redisLink;
     /** Held open for the life of this JVM. It marks the database as in use for the other forks. */
     @SuppressWarnings("unused")
     private static Connection owner;
@@ -53,18 +58,23 @@ public abstract class IntegrationTest {
                         StandardOpenOption.CREATE, StandardOpenOption.WRITE);
                 FileLock ignored = channel.lock()) {
             POSTGRES.start();
+            REDIS.start();
+            databaseLink = new TcpProxy(POSTGRES.getHost(), POSTGRES.getMappedPort(5432));
+            redisLink = new TcpProxy(REDIS.getHost(), REDIS.getMappedPort(6379));
             try (Connection c = POSTGRES.createConnection(""); Statement s = c.createStatement()) {
                 dropAbandonedDatabases(s);
                 s.execute("create database " + DATABASE);
             }
-            owner = DriverManager.getConnection(jdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+            owner = DriverManager.getConnection(
+                    "jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/" + DATABASE,
+                    POSTGRES.getUsername(), POSTGRES.getPassword());
         } catch (IOException | SQLException e) {
             throw new IllegalStateException(e);
         }
     }
 
     private static String jdbcUrl() {
-        return "jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/" + DATABASE;
+        return "jdbc:postgresql://localhost:" + databaseLink.port() + "/" + DATABASE;
     }
 
     /** A reused server keeps databases of earlier runs. One without connections has no living owner. */
@@ -89,6 +99,11 @@ public abstract class IntegrationTest {
         Barriers barriers() {
             return new Barriers();
         }
+
+        @Bean
+        FlakyProcessor flakyProcessor() {
+            return new FlakyProcessor();
+        }
     }
 
     @DynamicPropertySource
@@ -96,6 +111,7 @@ public abstract class IntegrationTest {
         registry.add("spring.datasource.url", IntegrationTest::jdbcUrl);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
+        registry.add("spring.data.redis.url", () -> "redis://localhost:" + redisLink.port());
         registry.add("contextfence.auth.admin-token", () -> Api.ADMIN);
         registry.add("contextfence.auth.read-token", () -> Api.READER);
     }
@@ -131,6 +147,8 @@ public abstract class IntegrationTest {
     @AfterEach
     void releaseBarriers() {
         barriers.reset();
+        databaseLink.restore();
+        redisLink.restore();
     }
 
     /** Runs workers on this thread until no job is currently eligible. */
@@ -149,6 +167,16 @@ public abstract class IntegrationTest {
             // keep going until the outbox is empty
         }
         drainJobs();
+    }
+
+    /** Skips retry and wait delays instead of sleeping through them. */
+    protected void makeWaitingJobsDue() {
+        jdbc.sql("update jobs set next_run_at = clock_timestamp() where state in ('QUEUED', 'WAITING_DEPENDENCY')").update();
+    }
+
+    /** What a crashed or frozen worker looks like to everybody else. */
+    protected void expireLeases() {
+        jdbc.sql("update jobs set lease_expires_at = clock_timestamp() - interval '1 second' where state = 'RUNNING'").update();
     }
 
     protected UUID activeRevision(UUID artifact) {

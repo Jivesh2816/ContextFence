@@ -11,6 +11,10 @@ spring:
         socketTimeout: 15
         connectTimeout: 3
         ApplicationName: contextfence
+  data.redis:
+    url: ${CONTEXTFENCE_REDIS_URL:redis://localhost:6379}
+    timeout: 100ms
+    connect-timeout: 250ms
   threads.virtual.enabled: false
   jackson.deserialization.fail-on-unknown-properties: true
 
@@ -28,6 +32,8 @@ server:
 management:
   endpoints.web.exposure.include: health,prometheus
   endpoint.health.probes.enabled: true
+  # Ready means the authority is reachable. Redis is an optimization, so losing it only degrades the service.
+  endpoint.health.group.readiness.include: readinessState,db
 
 springdoc:
   swagger-ui.path: /docs
@@ -44,12 +50,17 @@ contextfence:
     max-fan-in: 16
     max-sources: ${CONTEXTFENCE_MAX_SOURCES:200}
     max-artifacts: ${CONTEXTFENCE_MAX_ARTIFACTS:200}
+  cache:
+    enabled: ${CONTEXTFENCE_CACHE_ENABLED:true}
+    # Eviction policy only. Correctness never depends on it.
+    ttl: 15m
+    pause-after-error: 1s
   worker:
     executor-threads: ${CONTEXTFENCE_EXECUTOR_THREADS:2}
     poll-interval: ${CONTEXTFENCE_POLL_INTERVAL:200ms}
     lease: ${CONTEXTFENCE_LEASE:30s}
     heartbeat: ${CONTEXTFENCE_HEARTBEAT:10s}
-    max-failures: 3
+    max-retries: 3
     retry-base: 1s
     wait-base: 500ms
     wait-max: 15s

@@ -17,7 +17,8 @@ def agent_section(summary: dict) -> str:
     changed = ["update_before_check", "one_of_two_changes"]
     lines = ["<!-- agent:start -->",
              "An agent that reads over MCP, with a source change forced between its read and its answer:", "",
-             "| Agent | Obsolete answers | Discarded and recovered | Answers with the database down | Added by the check, p50 / p95 |",
+             "| Agent | Obsolete answers | Discarded and recovered | Answers with the database down | "
+             "Added by the check, p50 / p95 |",
              "|---|---:|---:|---:|---:|"]  # fmt: skip
     for strategy, label in (("read_only", "Trusts its first read"), ("read_and_revalidate", "Revalidates before answering")):
         mine = [rows[(s, strategy)] for s in changed]

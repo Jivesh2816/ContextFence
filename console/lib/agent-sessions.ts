@@ -26,7 +26,9 @@ export function agentSessions(events: TimelineEvent[]): AgentSession[] {
     sessions.delete(id);
     sessions.set(id, session);
     let round = open.get(id);
-    if (!round) {
+    // Reading something it already holds means that the agent started over without a recorded check.
+    const again = event.type === "CONTEXT_READ" && round?.contexts.some((c) => c.name === (event.subject ?? "artifact"));
+    if (!round || again) {
       round = { id: event.id, at: event.createdAt, contexts: [], blocked: 0, verdict: "UNRECORDED" };
       open.set(id, round);
       session.rounds.push(round);
@@ -37,7 +39,7 @@ export function agentSessions(events: TimelineEvent[]): AgentSession[] {
       round.blocked += 1;
     } else if (event.type === "CONTEXT_READ") {
       const context = { name: event.subject ?? "artifact", revisionId: String(event.metadata.revisionId) };
-      round.contexts = [...round.contexts.filter((c) => c.name !== context.name), context];
+      round.contexts = [...round.contexts, context];
     } else if (event.type === "CONTEXT_REVALIDATED") {
       round.verdict = event.metadata.status === "VALID" ? "VALID" : "STALE";
       round.reason = event.metadata.reason as string | undefined;

@@ -33,3 +33,10 @@ it("ignores events that no agent caused and lists the latest session first", () 
   expect(agentSessions([other, event(2, "CONTEXT_READ", read, "a"), event(3, "CONTEXT_READ", read, "b"),
     event(4, "CONTEXT_READ", read, "a")]).map((s) => s.id)).toEqual(["a", "b"]);
 });
+
+it("keeps an unchecked round apart when the agent starts over", () => {
+  const read = { revisionId: "r1" };
+  const [session] = agentSessions([event(1, "CONTEXT_READ", read), event(2, "CONTEXT_READ", read),
+    event(3, "CONTEXT_REVALIDATED", { status: "VALID", checked: 1 })]);
+  expect(session?.rounds.map((r) => r.verdict)).toEqual(["UNRECORDED", "VALID"]);
+});

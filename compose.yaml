@@ -78,6 +78,8 @@ services:
       # Local demo buttons. Both lines must go in any shared deployment.
       CONTEXTFENCE_ADMIN_TOKEN: ${CONTEXTFENCE_ADMIN_TOKEN:-local-demo-admin}
       CONTEXTFENCE_DEMO_CONTROLS: "true"
+      CONTEXTFENCE_RESULTS_DIR: /results
+    volumes: ["./benchmarks/results:/results:ro"]
     ports: ["127.0.0.1:${CONTEXTFENCE_CONSOLE_PORT:-3000}:3000"]
     depends_on:
       api: {condition: service_healthy}

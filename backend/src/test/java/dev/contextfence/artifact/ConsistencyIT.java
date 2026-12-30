@@ -85,6 +85,17 @@ class ConsistencyIT extends IntegrationTest {
     }
 
     @Test
+    void jobsAreQueuedParentsFirstSoNoChildHasToWait() {
+        settle();
+        api.updateSource(workspace, a, 1, "a2");
+        dispatcher.dispatchOnce();
+        assertThat(jdbc.sql("select artifact_id from jobs where generation = 2 order by seq").query(UUID.class).list())
+                .containsExactly(extract, summary, answer);
+        drainJobs();
+        assertThat(count("job_attempts where outcome = 'WAITING_DEPENDENCY'")).isZero();
+    }
+
+    @Test
     void anEventIsDispatchedExactlyOnce() {
         settle();
         api.updateSource(workspace, a, 1, "a2");

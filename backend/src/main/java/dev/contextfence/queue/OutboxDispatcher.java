@@ -52,7 +52,8 @@ public class OutboxDispatcher {
             List<UUID> affected = checkpoints.dispatchWholeWorkspace()
                     ? definitions.lockAll(event.workspaceId())
                     : definitions.lockAffectedBy(event.sourceId());
-            for (UUID artifact : affected) {
+            // Workers claim in insertion order. Parents first means children rarely have to wait for them.
+            for (UUID artifact : definitions.inBuildOrder(affected)) {
                 jobs.enqueue(artifact, definitions.advanceGeneration(artifact).orElseThrow());
             }
             jdbc.sql("update outbox_events set processed_at = clock_timestamp() where id = :id")

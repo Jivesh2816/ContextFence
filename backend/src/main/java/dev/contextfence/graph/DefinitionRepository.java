@@ -87,6 +87,13 @@ public class DefinitionRepository {
                 .param("s", source).query(UUID.class).list();
     }
 
+    /** Parents before children: a definition can only name parents that were registered before it. */
+    public List<UUID> inBuildOrder(List<UUID> artifacts) {
+        return artifacts.isEmpty() ? artifacts
+                : jdbc.sql("select id from artifact_defs where id in (:ids) order by created_at, id")
+                        .param("ids", artifacts).query(UUID.class).list();
+    }
+
     /** Only used by the benchmark's global-rebuild baseline. */
     public List<UUID> lockAll(UUID workspace) {
         return jdbc.sql("select id from artifact_defs where workspace_id = :ws order by id for update")

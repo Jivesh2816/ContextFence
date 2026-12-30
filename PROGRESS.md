@@ -6,10 +6,10 @@ Resumable record of what is built **and verified**. Specs: [PRD.md](PRD.md), [DE
 |---|---|---|
 | 1 Foundation | **Passed** | FR-01, FR-02 |
 | 2 Consistency engine | **Passed** | FR-03, 04, 05, 07, 08 |
-| 3 Reliability under concurrency | In progress | FR-06, 07, 09 |
-| 4 Developer experience and demo | Not started | FR-10, 12 |
-| 5 Core verification and delivery | Not started | FR-11 |
-| 6 Agent context reliability | Not started | FR-15, 16 |
+| 3 Reliability under concurrency | **Passed** | FR-06, 07, 09 |
+| 4 Developer experience and demo | **Passed** | FR-10, 12 |
+| 5 Core verification and delivery | **Passed**, benchmark to be rerun on final code | FR-11 |
+| 6 Agent context reliability | In progress | FR-15, 16 |
 | 7 Observability and agent evaluation | Not started | FR-17 |
 | 8 Release | Not started | optional FR-13, 14, 18, 19 |
 
@@ -64,3 +64,34 @@ Decisions and why:
 
 Test-harness bug found and fixed: parallel test JVMs were silently sharing one database. Each JVM now uses a database named
 after its process ID and holds a connection to it.
+
+## Phase 3: Reliability under concurrency
+
+Verified: `scripts/test-backend.sh` → 12 unit + 46 integration tests, 0 failures.
+
+- **FR-06** parallel claims never overlap; an expired lease is taken over; the old token can neither publish nor change the new
+  attempt; retries are bounded; a job that keeps killing workers is parked.
+- **FR-07** a lease that expires *during* publication rolls the whole publication back.
+- **FR-09** Redis warm, corrupted, emptied or cut off never yields an old payload. With PostgreSQL cut off, reads return 503 even
+  when Redis has the bytes. Tests cut real TCP connections through a small proxy.
+
+The tests were tested: removing the version fence, the lease fence or the read guard each made the suite fail. The first version of
+the concurrency run did **not** notice the missing read guard (its readers saw only `MISSING`). It was rewritten and now does.
+
+## Phase 4: Developer experience and demo
+
+- **FR-10** job, event, graph and metrics endpoints; console on real state; race demo (about 4 s on an idle machine).
+- **FR-12** Python client whose result types carry content only when fresh. 15 tests.
+- `scripts/worker_crash_test.py` kills a real worker container: attempts end as `LEASE_LOST,SUCCEEDED`, one revision.
+- Console: 8 tests, type check, lint and build pass. Checked in a browser in several states. Tokens stay on the server.
+
+Decisions: demo pauses live in a `demo` Spring profile, not in the public API. Blocked reads reach the timeline through a small
+asynchronous queue that drops entries under pressure, so logging can never slow or change a read.
+
+## Phase 5: Core verification and delivery
+
+- **FR-11** benchmark with sparse and dense graphs, 3 strategies, 3 repetitions, raw reads kept: `benchmarks/results/`.
+- The first smoke run was discarded: client construction (768 ms each) and a cold JVM were inside the measured window.
+- The numbers led to a fix: jobs were queued in random ID order, so children were often claimed before their parents. They are now
+  queued parents first. **The recorded results predate this fix** and must be rerun.
+- CI workflow written. It has **not** run on GitHub, because nothing has been pushed.

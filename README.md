@@ -1,0 +1,124 @@
+# ContextFence
+
+Version-aware context reliability for AI applications. When a source document changes, ContextFence knows which summaries,
+extractions and answers were derived from it, stops serving them at once, rebuilds only those, and keeps slow jobs from publishing
+results built from the old text.
+
+It is a Java and PostgreSQL backend with a Python client and an operator console. It is not a chatbot or a vector database.
+
+## Try it
+
+Needs Docker, Bash and Python 3.11+. No API keys, no paid services, fictional documents only.
+
+```bash
+./scripts/run-demo.sh          # start the stack and run the race demo
+docker compose up -d           # add the console at http://localhost:3000
+```
+
+The demo holds a worker that has pinned version 1 of a policy, commits version 2, and checks each claim against the live system:
+
+```text
+3. The source moves to version 2 while the dispatcher is paused
+   ok  v2 committed
+   ok  the very next read is STALE, before anything was invalidated or rebuilt
+4. The late v1 worker finishes
+   ok  its publication is rejected: STALE_INPUT
+   ok  the v1 result never became readable
+5. The dispatcher resumes and only affected artifacts are rebuilt
+   ok  answer is FRESH again, built from v2
+   ok  return-answer kept its revision: no unnecessary work
+```
+
+## Use it
+
+```python
+from contextfence import ContextFenceClient, Fresh
+
+with ContextFenceClient("http://127.0.0.1:8080", workspace_id, token) as cf:
+    result = cf.get_artifact(answer_id)
+    if isinstance(result, Fresh):
+        prompt_context = result.text          # built from result.source_versions
+    else:
+        decline(result)                       # Stale, Missing or Unavailable: there is no content to misuse
+```
+
+```bash
+curl -H "Authorization: Bearer local-demo-reader" localhost:8080/api/v1/workspaces/$WS/artifacts/$ID
+# 200 FRESH with payload | 409 STALE | 202 MISSING | 503 UNAVAILABLE, all without payload
+```
+
+The API is documented at http://localhost:8080/docs while the stack runs.
+
+## How it works
+
+```mermaid
+flowchart LR
+    App[Python client / AI application] --> API[API]
+    Console --> API
+    API --> PG[(PostgreSQL: the only authority)]
+    API <-->|immutable bytes| R[(Redis)]
+    W[Worker: dispatcher and executors] --> PG
+    W --> P[Processor]
+```
+
+1. A source update commits the new version and an outbox event in one transaction.
+2. From that commit on, reads of dependent artifacts are blocked. Every read ends with one SQL statement that compares the
+   artifact's complete source-version manifest with the current versions.
+3. The dispatcher turns the event into jobs for exactly the affected artifacts.
+4. A worker pins its inputs in one snapshot, processes them without holding locks, and publishes in a short transaction that
+   re-checks lease, generation and every source version.
+
+[docs/CONCEPTS.md](docs/CONCEPTS.md) explains the reasoning in plain language. [DESIGN.md](DESIGN.md) is the full contract.
+
+## What is guaranteed, and what is not
+
+**Guaranteed:** a returned payload was built from the current version of every source it depends on, as of the database snapshot
+that validated it. An outdated build cannot be published after a newer source version has committed.
+
+**Not guaranteed:** that the source is true, that a model used the content correctly, or that nothing changes after the check. A
+client that stores a payload and reuses it later is outside the guarantee. A read that overlaps an update may see the state just
+before it. The price is availability: affected artifacts are blocked until they are rebuilt.
+
+## Benchmark
+
+<!-- results:start -->
+| Graph | Strategy | Obsolete payloads | Reads answered with current data | Executions per update | Recovery p95 |
+|---|---|---:|---:|---:|---:|
+| [sparse](benchmarks/results/sparse/REPORT.md) | TTL cache, unguarded | 293 of 6,421 (4.6%) | 95.4% | 24.3 | n/a |
+| [sparse](benchmarks/results/sparse/REPORT.md) | Guarded, rebuild everything | 0 of 2,716 (0.0%) | 89.9% | 18.2 | 15.2 s |
+| [sparse](benchmarks/results/sparse/REPORT.md) | ContextFence, selective rebuild | 0 of 4,362 (0.0%) | 99.0% | 4.1 | 0.8 s |
+| [dense](benchmarks/results/dense/REPORT.md) | TTL cache, unguarded | 2,634 of 6,391 (41.2%) | 58.8% | 24.6 | n/a |
+| [dense](benchmarks/results/dense/REPORT.md) | Guarded, rebuild everything | 0 of 1,591 (0.0%) | 43.8% | 23.5 | 19.5 s |
+| [dense](benchmarks/results/dense/REPORT.md) | ContextFence, selective rebuild | 0 of 3,370 (0.0%) | 77.1% | 30.0 | 7.5 s |
+
+One laptop, 100 artifacts, simulated 20 ms processor, commit 2c40e07.
+<!-- results:end -->
+
+Rerun with `./scripts/run-benchmark.sh sparse dense` (about six minutes). Methods and limits are in each report.
+
+## Tests
+
+| Command | Covers |
+|---|---|
+| `./scripts/test-backend.sh` | Unit and integration tests against real PostgreSQL and Redis: races at exact checkpoints, cut connections, crash recovery, a seeded concurrency run. Needs JDK 21. `cd backend && ./mvnw verify` does the same without the speed-ups. |
+| `$(./scripts/python-env.sh) -m pytest sdk/python` | Python client |
+| `$(./scripts/python-env.sh) -m pytest benchmarks` | The benchmark's own judge |
+| `$(./scripts/python-env.sh) scripts/worker_crash_test.py` | Kills a real worker container mid-build |
+| `cd console && npm test && npm run build` | Console |
+
+## Prior art
+
+Cache invalidation, lineage, incremental indexing and durable queues are established ideas.
+[AWS Labs' incremental knowledge-base indexing](https://github.com/awslabs/unified-kg-rag-on-aws/blob/main/docs/design/incremental.md)
+updates indexes incrementally, and [Graphiti](https://github.com/getzep/graphiti) builds temporal graphs with provenance.
+ContextFence has a narrower goal: a small, testable contract for derived artifacts, enforced both when
+they are published and when they are read.
+
+## Known limits
+
+- Built and measured on one machine. No production deployment, high availability, backup or multi-region story.
+- Two static roles (admin and reader), not user accounts. Read tokens can be limited to workspaces.
+- Recipes are immutable; changing one means registering a new artifact. Sources cannot be deleted.
+- The included processors are deterministic text transformations that stand in for model calls.
+- Publications that share a source are serialized on that source's row.
+- The `demo` worker profile has fault controls. They need the admin token and must stay out of shared deployments.

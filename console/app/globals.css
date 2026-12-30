@@ -102,3 +102,21 @@ tr.selected td { background: color-mix(in srgb, var(--accent) 10%, transparent);
   .steps { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.result { margin-bottom: 48px; }
+.charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 48px; margin: 16px 0 28px; }
+.chart { margin: 0; }
+.chart figcaption { display: flex; flex-direction: column; margin-bottom: 10px; }
+.chart figcaption span { color: var(--ink-2); font-size: 13px; }
+.bar-row { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 12px; align-items: center; min-height: 32px; font-size: 14px; }
+.bar-row:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.bar-track { display: flex; align-items: center; gap: 8px; padding-right: 72px; border-left: 1px solid var(--axis); }
+.bar { height: 16px; flex: none; border-radius: 0 4px 4px 0; }
+.bar.selective { background: var(--series-1); } .bar.ttl { background: var(--series-2); } .bar.global { background: var(--series-3); }
+.bar-value { font-weight: 600; white-space: nowrap; }
+.scroll { overflow-x: auto; }
+.small { font-size: 13px; max-width: 100ch; }
+@media (max-width: 960px) {
+  .charts { grid-template-columns: minmax(0, 1fr); }
+  .bar-row { grid-template-columns: minmax(0, 1fr); gap: 2px; padding-bottom: 6px; }
+}

@@ -38,6 +38,8 @@ def write_report(summary: dict, path: pathlib.Path) -> None:
     row("  range over repetitions", lambda s: "–".join(_pct(v) for v in s["currentAvailabilityRange"]))
     row("Reads blocked as stale", lambda s: f"{s['blockedStale']:,} of {s['reads']:,}")
     row("Missing or unavailable", lambda s: f"{s['missing'] + s['unavailable']:,}")
+    requested = {"ttl": None, "global": p["artifacts"], "selective": by_id["selective"]["affectedPerUpdate"]}
+    row("Rebuilds requested per update", lambda s: "n/a" if requested[s["id"]] is None else f"{requested[s['id']]:.1f}")
     row("Processor executions per update", lambda s: f"{s['executionsPerUpdate']:.1f}")
     row("Commit to all affected fresh, p50 ms", lambda s: _ms(s["recoveryP50Ms"]))
     row("Commit to all affected fresh, p95 ms", lambda s: _ms(s["recoveryP95Ms"]))
@@ -47,6 +49,10 @@ def write_report(summary: dict, path: pathlib.Path) -> None:
         "",
         f"An update affected {by_id['selective']['affectedPerUpdate']:.1f} of {p['artifacts']} artifacts on average. "
         f"Rebuilding everything ran the processor {ratio:.1f} times as often as selective rebuild.",
+        "",
+        "Executions can be lower than requests: a job whose generation is already outdated when a worker picks it up is "
+        "dropped without running. A strategy that falls behind therefore *looks* cheaper per update while its artifacts "
+        "stay blocked for longer. Read the execution row together with recovery and availability.",
         "",
         "## Guarded read latency",
         "",

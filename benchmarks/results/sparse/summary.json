@@ -1,0 +1,169 @@
+{
+  "generatedAt": "2026-12-30T22:13:31+00:00",
+  "profile": {
+    "name": "sparse",
+    "sources": 20,
+    "levels": [
+      50,
+      35,
+      15
+    ],
+    "inputs": [
+      1,
+      2
+    ],
+    "updates": 8,
+    "update_interval_s": 1.5,
+    "readers": 4,
+    "think_time_s": 0.02,
+    "processing_ms": 20,
+    "executor_threads": 2,
+    "ttl_s": 5.0,
+    "repetitions": 3,
+    "seed": 20261230,
+    "artifacts": 100
+  },
+  "environment": {
+    "cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+    "hostLogicalCpus": 12,
+    "hostOs": "Windows 11",
+    "dockerCpus": 12,
+    "dockerMemoryGiB": 3.7,
+    "dockerVersion": "29.7.2",
+    "python": "3.13.9",
+    "commit": "2c40e07"
+  },
+  "strategies": [
+    {
+      "id": "ttl",
+      "label": "TTL cache, unguarded",
+      "reads": 6421,
+      "returned": 6421,
+      "blockedStale": 0,
+      "missing": 0,
+      "unavailable": 0,
+      "eligible": 6421,
+      "obsolete": 293,
+      "excludedOverlapping": 0,
+      "updates": 24,
+      "affectedArtifacts": 98,
+      "executions": 584,
+      "publications": 584,
+      "rejected": 0,
+      "obsoleteRate": 0.04563152156984893,
+      "currentAvailability": 0.954368478430151,
+      "currentAvailabilityRange": [
+        0.9367977528089888,
+        0.9677720691265763
+      ],
+      "executionsPerUpdate": 24.333333333333332,
+      "executionsPerUpdateRange": [
+        24.125,
+        24.5
+      ],
+      "affectedPerUpdate": 4.083333333333333,
+      "publicationsPerSecond": 16.21322509020261,
+      "recoveryP50Ms": null,
+      "recoveryP95Ms": null,
+      "recoverySamples": 0,
+      "readP50Ms": 0.013,
+      "readP95Ms": 20.484,
+      "readP99Ms": 37.668
+    },
+    {
+      "id": "global",
+      "label": "Guarded, rebuild everything",
+      "reads": 3021,
+      "returned": 2717,
+      "blockedStale": 304,
+      "missing": 0,
+      "unavailable": 0,
+      "eligible": 2716,
+      "obsolete": 0,
+      "excludedOverlapping": 1,
+      "updates": 24,
+      "affectedArtifacts": 98,
+      "executions": 436.0,
+      "publications": 410,
+      "rejected": 26,
+      "obsoleteRate": 0.0,
+      "currentAvailability": 0.89937106918239,
+      "currentAvailabilityRange": [
+        0.854289071680376,
+        0.9209344115004492
+      ],
+      "executionsPerUpdate": 18.166666666666668,
+      "executionsPerUpdateRange": [
+        14.0,
+        21.875
+      ],
+      "affectedPerUpdate": 4.083333333333333,
+      "publicationsPerSecond": 11.38572023313905,
+      "recoveryP50Ms": 10319.7,
+      "recoveryP95Ms": 15224.2,
+      "recoverySamples": 24,
+      "readP50Ms": 20.819,
+      "readP95Ms": 61.628,
+      "readP99Ms": 115.302
+    },
+    {
+      "id": "selective",
+      "label": "ContextFence, selective rebuild",
+      "reads": 4409,
+      "returned": 4366,
+      "blockedStale": 43,
+      "missing": 0,
+      "unavailable": 0,
+      "eligible": 4362,
+      "obsolete": 0,
+      "excludedOverlapping": 4,
+      "updates": 24,
+      "affectedArtifacts": 98,
+      "executions": 98.0,
+      "publications": 98,
+      "rejected": 0,
+      "obsoleteRate": 0.0,
+      "currentAvailability": 0.9902472215921978,
+      "currentAvailabilityRange": [
+        0.9844213649851632,
+        0.9939686369119421
+      ],
+      "executionsPerUpdate": 4.083333333333333,
+      "executionsPerUpdateRange": [
+        2.375,
+        6.25
+      ],
+      "affectedPerUpdate": 4.083333333333333,
+      "publicationsPerSecond": 2.7206263299102598,
+      "recoveryP50Ms": 414.0,
+      "recoveryP95Ms": 770.3,
+      "recoverySamples": 24,
+      "readP50Ms": 11.182,
+      "readP95Ms": 21.036,
+      "readP99Ms": 35.209
+    }
+  ],
+  "guardedReadLatency": [
+    {
+      "mode": "warm",
+      "samples": 1000,
+      "p50Ms": 4.81,
+      "p95Ms": 6.73,
+      "p99Ms": 8.95
+    },
+    {
+      "mode": "cold",
+      "samples": 1000,
+      "p50Ms": 7.02,
+      "p95Ms": 13.69,
+      "p99Ms": 26.79
+    },
+    {
+      "mode": "redisDown",
+      "samples": 1000,
+      "p50Ms": 5.48,
+      "p95Ms": 10.17,
+      "p99Ms": 18.07
+    }
+  ]
+}

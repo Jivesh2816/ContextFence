@@ -18,6 +18,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 class RequestIdFilter extends OncePerRequestFilter {
     static final String MDC_KEY = "requestId";
     private static final String HEADER = "X-Request-Id";
+    /** Optional ID that groups the calls of one agent run on the timeline. */
+    private static final String RUN_HEADER = "X-ContextFence-Run";
+    private static final String RUN_KEY = "agentRun";
     private static final Pattern SAFE = Pattern.compile("[A-Za-z0-9._-]{1,64}");
 
     @Override
@@ -27,11 +30,16 @@ class RequestIdFilter extends OncePerRequestFilter {
         // Only accept a harmless shape: the value ends up in logs.
         String id = supplied != null && SAFE.matcher(supplied).matches() ? supplied : UUID.randomUUID().toString();
         MDC.put(MDC_KEY, id);
+        String run = request.getHeader(RUN_HEADER);
+        if (run != null && SAFE.matcher(run).matches()) {
+            MDC.put(RUN_KEY, run);
+        }
         response.setHeader(HEADER, id);
         try {
             chain.doFilter(request, response);
         } finally {
             MDC.remove(MDC_KEY);
+            MDC.remove(RUN_KEY);
         }
     }
 }

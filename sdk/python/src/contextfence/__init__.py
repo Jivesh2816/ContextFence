@@ -2,7 +2,20 @@
 
 from .client import ContextFenceAdmin, ContextFenceClient
 from .errors import AccessDenied, ContextFenceError, InvalidRequest, NotFound, VersionConflict
-from .models import ArtifactResult, Fresh, Mismatch, Missing, RevisionHandle, SourceVersion, Stale, Unavailable
+from .models import (
+    ArtifactResult,
+    ContextResult,
+    Fresh,
+    InvalidContext,
+    Mismatch,
+    Missing,
+    RevisionHandle,
+    SourceVersion,
+    Stale,
+    StaleContext,
+    Unavailable,
+    Valid,
+)
 
 __all__ = [
     "AccessDenied",
@@ -10,7 +23,9 @@ __all__ = [
     "ContextFenceAdmin",
     "ContextFenceClient",
     "ContextFenceError",
+    "ContextResult",
     "Fresh",
+    "InvalidContext",
     "InvalidRequest",
     "Mismatch",
     "Missing",
@@ -18,6 +33,8 @@ __all__ = [
     "RevisionHandle",
     "SourceVersion",
     "Stale",
+    "StaleContext",
     "Unavailable",
+    "Valid",
     "VersionConflict",
 ]

@@ -29,6 +29,10 @@ export function describeEvent({ type, subject, metadata: m }: TimelineEvent): { 
     case "REVISION_PUBLISHED": return { text: `${name} published generation ${m.generation}`, tone: "good" };
     case "PUBLICATION_REJECTED": return { text: `Late result for ${name} rejected: ${reasonText(m.reason)}`, tone: "critical" };
     case "READ_BLOCKED": return { text: `Read of ${name} blocked: ${reasonText(m.reason)}`, tone: "warning" };
+    case "CONTEXT_READ": return { text: `Agent read ${name}, holds revision ${String(m.revisionId).slice(0, 8)}`, tone: "neutral" };
+    case "CONTEXT_REVALIDATED": return m.status === "VALID"
+      ? { text: `Agent context still current (${m.checked} revision(s))`, tone: "good" }
+      : { text: `Agent context rejected: ${reasonText(m.reason)}. Its prepared answer must be discarded`, tone: "warning" };
     case "JOB_RECLAIMED": return { text: `Job for ${name} taken over from a silent worker`, tone: "warning" };
     case "JOB_RETRY_SCHEDULED": return { text: `Build of ${name} failed, retrying in ${m.delayMs} ms`, tone: "warning" };
     case "JOB_DEAD_LETTERED": return { text: `Build of ${name} given up: ${reasonText(m.reason)}`, tone: "critical" };

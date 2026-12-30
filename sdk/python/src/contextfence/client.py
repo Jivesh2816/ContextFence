@@ -1,13 +1,26 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from typing import Any
 
 import httpx
 
 from .errors import AccessDenied, ContextFenceError, InvalidRequest, NotFound, VersionConflict
-from .models import ArtifactResult, Fresh, Mismatch, Missing, SourceVersion, Stale, Unavailable
+from .models import (
+    ArtifactResult,
+    ContextResult,
+    Fresh,
+    InvalidContext,
+    Mismatch,
+    Missing,
+    RevisionHandle,
+    SourceVersion,
+    Stale,
+    StaleContext,
+    Unavailable,
+    Valid,
+)
 
 _ERRORS = {400: InvalidRequest, 401: AccessDenied, 403: AccessDenied, 404: NotFound, 409: VersionConflict}
 
@@ -89,6 +102,31 @@ class ContextFenceClient:
                 return result
             time.sleep(min(delay, remaining))
             delay = min(delay * 2, max_delay)
+
+    def revalidate_context(self, handles: Iterable[RevisionHandle]) -> ContextResult:
+        """Checks, in one database snapshot, that all of these exact revisions are still current.
+
+        Pass the handle of every artifact that went into a prepared answer, right before using the answer.
+        Anything but ``Valid`` means: discard it, read again and prepare a new one, or give up.
+        """
+        contexts = [{"artifactId": h.artifact_id, "revisionId": h.revision_id} for h in handles]
+        try:
+            response = self._http.post(self._path("/context/revalidate"), json={"contexts": contexts})
+        except httpx.TransportError as e:
+            return Unavailable(None, f"TRANSPORT:{type(e).__name__}")
+        body = _json(response)
+        status = body.get("status")
+        if response.status_code == 200 and status == "VALID":
+            return Valid(body["checked"], body["validatedAt"])
+        if response.status_code == 409 and status == "STALE":
+            invalid = tuple(
+                InvalidContext(RevisionHandle(c["artifactId"], c["revisionId"]), c["reason"])
+                for c in body["invalidContexts"]
+            )
+            return StaleContext(body["reason"], invalid)
+        if response.status_code < 400 or response.status_code >= 500:
+            return Unavailable(None, body.get("reason") or f"HTTP_{response.status_code}")
+        raise _error(response, body)
 
     def get_lineage(self, artifact_id: str) -> dict[str, Any]:
         """Provenance metadata: direct inputs and pinned versus current versions. Never content."""

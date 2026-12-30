@@ -55,6 +55,11 @@ public class Metrics {
         registry.counter(READS, "status", lower(status)).increment();
     }
 
+    public void revalidation(String status, long startNanos) {
+        registry.timer("contextfence.context.revalidations", "status", lower(status))
+                .record(System.nanoTime() - startNanos, TimeUnit.NANOSECONDS);
+    }
+
     public void job(String outcome, String reason) {
         registry.counter("contextfence.job.attempts", "outcome", lower(outcome), "reason", lower(reason)).increment();
     }

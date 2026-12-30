@@ -1,3 +1,5 @@
+import json
+
 import httpx
 import pytest
 
@@ -11,7 +13,9 @@ from contextfence import (
     NotFound,
     RevisionHandle,
     Stale,
+    StaleContext,
     Unavailable,
+    Valid,
     VersionConflict,
 )
 
@@ -108,3 +112,35 @@ def test_update_conflict_is_explicit():
     with pytest.raises(VersionConflict) as caught:
         admin.update_source("s", 1, "x")
     assert caught.value.code == "VERSION_CONFLICT"
+
+
+HANDLE = RevisionHandle("a", "r1")
+
+
+def test_revalidation_sends_exactly_the_held_revisions():
+    def handler(request):
+        assert request.url.path == "/api/v1/workspaces/ws/context/revalidate"
+        assert json.loads(request.content) == {"contexts": [{"artifactId": "a", "revisionId": "r1"}]}
+        return httpx.Response(200, json={"status": "VALID", "checked": 1, "validatedAt": "t"})
+
+    assert client(handler).revalidate_context([HANDLE]) == Valid(1, "t")
+
+
+def test_stale_context_names_the_invalid_revision():
+    body = {
+        "status": "STALE",
+        "reason": "SOURCE_VERSION_CHANGED",
+        "invalidContexts": [{"artifactId": "a", "revisionId": "r1", "reason": "SOURCE_VERSION_CHANGED"}],
+    }
+    result = answering(409, body).revalidate_context([HANDLE])
+    assert isinstance(result, StaleContext) and result.invalid[0].handle == HANDLE
+
+
+@pytest.mark.parametrize(("status", "body"), [(503, {"status": "UNAVAILABLE"}), (200, {}), (200, {"status": "STALE"})])
+def test_unconvincing_revalidation_is_unavailable(status, body):
+    assert isinstance(answering(status, body).revalidate_context([HANDLE]), Unavailable)
+
+
+def test_unknown_context_raises():
+    with pytest.raises(NotFound):
+        answering(404, {"code": "NOT_FOUND"}).revalidate_context([HANDLE])

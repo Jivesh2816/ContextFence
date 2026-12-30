@@ -65,8 +65,31 @@ class Missing:
 class Unavailable:
     """Freshness could not be established. Treat it like stale, never like fresh."""
 
-    artifact_id: str
+    artifact_id: str | None
     reason: str
 
 
+@dataclass(frozen=True, slots=True)
+class Valid:
+    """Every held revision was current in one database snapshot. That moment is over: this is not a lease."""
+
+    checked: int
+    validated_at: str
+
+
+@dataclass(frozen=True, slots=True)
+class InvalidContext:
+    handle: RevisionHandle
+    reason: str
+
+
+@dataclass(frozen=True, slots=True)
+class StaleContext:
+    """At least one held revision is no longer current. Discard everything prepared from this set."""
+
+    reason: str
+    invalid: tuple[InvalidContext, ...]
+
+
 ArtifactResult = Fresh | Stale | Missing | Unavailable
+ContextResult = Valid | StaleContext | Unavailable

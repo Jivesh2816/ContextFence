@@ -8,14 +8,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -25,6 +26,7 @@ import org.junit.jupiter.api.Test;
 class ConcurrencyStressIT extends IntegrationTest {
     private static final long SEED = 20261230L;
     private static final int UPDATES_PER_SOURCE = 25;
+    private static final int BURST = 5;
 
     @Test
     void noReadStartedAfterACommitEverSeesAnOlderVersion() throws Exception {
@@ -38,8 +40,11 @@ class ConcurrencyStressIT extends IntegrationTest {
         UUID right = api.template(workspace, "right", "{{s2}}", sources.subList(2, 3), List.of());
         UUID top = api.template(workspace, "top", "{{left}},{{right}}", List.of(), List.of(left, right));
 
+        // Start from a published state: a reader that only ever sees MISSING would prove nothing.
+        settle();
+
         AtomicBoolean stop = new AtomicBoolean();
-        AtomicInteger fresh = new AtomicInteger();
+        Set<String> freshTexts = ConcurrentHashMap.newKeySet();
         ConcurrentLinkedQueue<String> violations = new ConcurrentLinkedQueue<>();
         try (ExecutorService pool = Executors.newFixedThreadPool(10)) {
             List<Future<?>> background = new ArrayList<>();
@@ -54,8 +59,8 @@ class ConcurrencyStressIT extends IntegrationTest {
                     Map<Integer, Integer> before = Map.copyOf(committed);
                     Api.Response response = api.read(workspace, top);
                     if (response.status() == 200) {
-                        fresh.incrementAndGet();
                         String text = response.body().get("payload").get("text").stringValue();
+                        freshTexts.add(text);
                         String[] seen = text.split(",");
                         for (int s = 0; s < 3; s++) {
                             if (Integer.parseInt(seen[s]) < before.get(s)) {
@@ -66,6 +71,8 @@ class ConcurrencyStressIT extends IntegrationTest {
                     return true;
                 })));
             }
+            // Writers race freely inside a burst; between bursts the system may catch up and serve fresh data.
+            CyclicBarrier burstEnd = new CyclicBarrier(3, () -> awaitFresh(top));
             List<Future<?>> writers = new ArrayList<>();
             for (int s = 0; s < 3; s++) {
                 int index = s;
@@ -74,17 +81,16 @@ class ConcurrencyStressIT extends IntegrationTest {
                     for (int v = 1; v <= UPDATES_PER_SOURCE; v++) {
                         assertThat(api.updateSource(workspace, sources.get(index), v, String.valueOf(v + 1)).status()).isEqualTo(200);
                         committed.put(index, v + 1);
-                        Thread.sleep(random.nextInt(120));
+                        Thread.sleep(random.nextInt(40));
+                        if (v % BURST == 0) {
+                            burstEnd.await();
+                        }
                     }
                     return null;
                 }));
             }
             for (Future<?> writer : writers) {
                 writer.get();
-            }
-            long deadline = System.nanoTime() + 20_000_000_000L;
-            while (api.read(workspace, top).status() != 200) {
-                assertThat(System.nanoTime()).as("system never became fresh again").isLessThan(deadline);
             }
             stop.set(true);
             for (Future<?> f : background) {
@@ -93,13 +99,21 @@ class ConcurrencyStressIT extends IntegrationTest {
         }
 
         assertThat(violations).isEmpty();
-        assertThat(fresh.get()).as("the test must observe fresh reads to mean anything").isPositive();
+        assertThat(freshTexts).as("readers must see several versions for this test to mean anything")
+                .hasSizeGreaterThanOrEqualTo(UPDATES_PER_SOURCE / BURST);
         String last = String.valueOf(UPDATES_PER_SOURCE + 1);
         assertThat(api.read(workspace, top).body().get("payload").get("text").stringValue())
                 .isEqualTo(last + "," + last + "," + last);
         assertThat(count("(select 1 from artifact_revisions group by artifact_id, generation having count(*) > 1) d")).isZero();
         assertThat(count("jobs where state = 'DEAD_LETTER'")).isZero();
         assertThat(count("outbox_events where processed_at is null")).isZero();
+    }
+
+    private void awaitFresh(UUID artifact) {
+        long deadline = System.nanoTime() + 20_000_000_000L;
+        while (api.read(workspace, artifact).status() != 200) {
+            assertThat(System.nanoTime()).as("system never became fresh again").isLessThan(deadline);
+        }
     }
 
     private static Void loop(AtomicBoolean stop, java.util.function.BooleanSupplier step) {

@@ -9,6 +9,7 @@ import dev.contextfence.artifact.ArtifactQueries.SourcePin;
 import dev.contextfence.artifact.ArtifactQueries.Summary;
 import dev.contextfence.artifact.ArtifactQueries.Verdict;
 import dev.contextfence.config.Tx;
+import dev.contextfence.observability.Metrics;
 import dev.contextfence.web.ApiException;
 import dev.contextfence.web.Page;
 import dev.contextfence.workspace.WorkspaceRepository;
@@ -35,16 +36,22 @@ class ArtifactController {
     private final ArtifactQueries queries;
     private final WorkspaceRepository workspaces;
     private final Tx tx;
+    private final Metrics metrics;
+    private final ActivityRecorder activity;
 
-    ArtifactController(GuardedReadService reads, ArtifactQueries queries, WorkspaceRepository workspaces, Tx tx) {
+    ArtifactController(GuardedReadService reads, ArtifactQueries queries, WorkspaceRepository workspaces, Tx tx,
+            Metrics metrics, ActivityRecorder activity) {
         this.reads = reads;
         this.queries = queries;
         this.workspaces = workspaces;
         this.tx = tx;
+        this.metrics = metrics;
+        this.activity = activity;
     }
 
     @GetMapping("/artifacts/{id}")
     ResponseEntity<ReadResult> read(@PathVariable UUID workspaceId, @PathVariable UUID id) {
+        long start = System.nanoTime();
         ReadResult result;
         try {
             result = reads.read(workspaceId, id);
@@ -52,6 +59,8 @@ class ArtifactController {
             log.warn("guarded read could not be validated: {}", e.getClass().getSimpleName());
             result = ReadResult.unavailable(id);
         }
+        metrics.read(result.status().name(), start);
+        activity.read(workspaceId, result);
         int status = switch (result.status()) {
             case FRESH -> 200;
             case STALE -> 409;

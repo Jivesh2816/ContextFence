@@ -7,6 +7,7 @@ import dev.contextfence.artifact.PublicationService;
 import dev.contextfence.cache.PayloadCache;
 import dev.contextfence.config.Checkpoints;
 import dev.contextfence.config.ContextFenceProperties;
+import dev.contextfence.observability.Metrics;
 import dev.contextfence.processor.Processor;
 import dev.contextfence.processor.ProcessorRegistry;
 import java.time.Duration;
@@ -31,12 +32,13 @@ public class BuildExecutor {
     private final Checkpoints checkpoints;
     private final LeaseHeartbeat heartbeat;
     private final PayloadCache cache;
+    private final Metrics metrics;
     /** Stands in for the cost of a real model call in demos and benchmarks. */
     private final Duration processingDelay;
 
     BuildExecutor(JobQueue jobs, InputCapture capture, ProcessorRegistry processors, PublicationService publication,
             PayloadCodec codec, JsonMapper json, Checkpoints checkpoints,
-            LeaseHeartbeat heartbeat, PayloadCache cache, ContextFenceProperties properties) {
+            LeaseHeartbeat heartbeat, PayloadCache cache, Metrics metrics, ContextFenceProperties properties) {
         this.jobs = jobs;
         this.capture = capture;
         this.processors = processors;
@@ -46,6 +48,7 @@ public class BuildExecutor {
         this.checkpoints = checkpoints;
         this.heartbeat = heartbeat;
         this.cache = cache;
+        this.metrics = metrics;
         this.processingDelay = properties.worker().processingDelay();
     }
 
@@ -57,20 +60,32 @@ public class BuildExecutor {
     }
 
     public Outcome execute(ClaimedJob job) {
+        long start = System.nanoTime();
+        Result result = attempt(job);
+        metrics.job(result.outcome().name(), result.reason());
+        if (result.outcome() == Outcome.PUBLISHED) {
+            metrics.rebuilt(Duration.ofNanos(System.nanoTime() - start));
+        }
+        return result.outcome();
+    }
+
+    private record Result(Outcome outcome, String reason) {}
+
+    private Result attempt(ClaimedJob job) {
         return switch (capture.capture(job)) {
             case InputCapture.Result.Superseded s -> {
                 jobs.supersede(job, "STALE_GENERATION");
-                yield Outcome.SUPERSEDED;
+                yield new Result(Outcome.SUPERSEDED, "STALE_GENERATION");
             }
             case InputCapture.Result.DependencyNotReady(String reason) -> {
                 jobs.waitForDependency(job, reason);
-                yield Outcome.WAITING;
+                yield new Result(Outcome.WAITING, reason);
             }
             case InputCapture.Result.Ready(CapturedInputs inputs) -> build(job, inputs);
         };
     }
 
-    private Outcome build(ClaimedJob job, CapturedInputs inputs) {
+    private Result build(ClaimedJob job, CapturedInputs inputs) {
         byte[] payload;
         // Only processing failures are handled here. If the database fails, the lease expires and the job is reclaimed.
         try (LeaseHeartbeat.Handle ignored = heartbeat.keepAlive(job)) {
@@ -78,24 +93,27 @@ public class BuildExecutor {
             payload = process(job, inputs);
         } catch (Processor.PermanentFailure e) {
             jobs.deadLetter(job, e.getMessage());
-            return Outcome.FAILED;
+            return new Result(Outcome.FAILED, "PERMANENT");
         } catch (RuntimeException e) {
             log.warn("processing job {} attempt {} failed", job.jobId(), job.attemptNumber(), e);
             jobs.retryLater(job, "PROCESSOR_ERROR:" + e.getClass().getSimpleName());
-            return Outcome.FAILED;
+            return new Result(Outcome.FAILED, "TRANSIENT");
         }
-        if (publication.publish(job, inputs, payload)
-                instanceof PublicationService.Result.Published(UUID revision, String sha256)) {
-            cache.put(new PayloadCache.Key(job.workspaceId(), job.artifactId(), revision, sha256), payload);
-            jobs.wakeDependents(job.artifactId());
-            return Outcome.PUBLISHED;
-        }
-        return Outcome.REJECTED;
+        return switch (publication.publish(job, inputs, payload)) {
+            case PublicationService.Result.Published(UUID revision, String sha256) -> {
+                cache.put(new PayloadCache.Key(job.workspaceId(), job.artifactId(), revision, sha256), payload);
+                jobs.wakeDependents(job.artifactId());
+                yield new Result(Outcome.PUBLISHED, "NONE");
+            }
+            case PublicationService.Result.Rejected(PublicationService.Rejection reason) ->
+                    new Result(Outcome.REJECTED, reason.name());
+        };
     }
 
     private byte[] process(ClaimedJob job, CapturedInputs inputs) {
         Processor processor = processors.find(job.recipeType())
                 .orElseThrow(() -> new Processor.PermanentFailure("UNKNOWN_RECIPE"));
+        long start = System.nanoTime();
         if (processingDelay.isPositive()) {
             try {
                 Thread.sleep(processingDelay);
@@ -104,6 +122,10 @@ public class BuildExecutor {
                 throw new IllegalStateException("interrupted", e);
             }
         }
-        return codec.encode(processor.process(json.readTree(job.configJson()), inputs.inputs()));
+        try {
+            return codec.encode(processor.process(json.readTree(job.configJson()), inputs.inputs()));
+        } finally {
+            metrics.processing(Duration.ofNanos(System.nanoTime() - start));
+        }
     }
 }

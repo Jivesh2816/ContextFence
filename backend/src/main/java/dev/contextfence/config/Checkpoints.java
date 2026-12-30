@@ -22,4 +22,9 @@ public interface Checkpoints {
     }
 
     void reached(Point point, UUID subjectId);
+
+    /** Lets a demo show the window between a source commit and its dispatch. */
+    default boolean dispatcherPaused() {
+        return false;
+    }
 }

@@ -1,0 +1,6 @@
+extend = "../sdk/python/pyproject.toml"
+src = ["."]
+
+[lint.isort]
+known-first-party = ["fixtures"]
+known-third-party = ["contextfence", "contextfence_mcp"]

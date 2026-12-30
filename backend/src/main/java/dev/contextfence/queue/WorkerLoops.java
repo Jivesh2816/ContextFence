@@ -1,5 +1,6 @@
 package dev.contextfence.queue;
 
+import dev.contextfence.config.Checkpoints;
 import dev.contextfence.config.ContextFenceProperties;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,19 +23,22 @@ class WorkerLoops implements SmartLifecycle {
     private final OutboxDispatcher dispatcher;
     private final BuildExecutor executor;
     private final ContextFenceProperties.Worker config;
+    private final Checkpoints checkpoints;
     private final List<Thread> threads = new ArrayList<>();
     private volatile boolean running;
 
-    WorkerLoops(OutboxDispatcher dispatcher, BuildExecutor executor, ContextFenceProperties properties) {
+    WorkerLoops(OutboxDispatcher dispatcher, BuildExecutor executor, ContextFenceProperties properties,
+            Checkpoints checkpoints) {
         this.dispatcher = dispatcher;
         this.executor = executor;
         this.config = properties.worker();
+        this.checkpoints = checkpoints;
     }
 
     @Override
     public void start() {
         running = true;
-        threads.add(Thread.ofPlatform().name("dispatcher").start(() -> loop(() -> dispatcher.dispatchOnce().isPresent())));
+        threads.add(Thread.ofPlatform().name("dispatcher").start(() -> loop(() -> !checkpoints.dispatcherPaused() && dispatcher.dispatchOnce().isPresent())));
         for (int i = 1; i <= config.executorThreads(); i++) {
             threads.add(Thread.ofPlatform().name("executor-" + i).start(() -> loop(() -> executor.runOnce().isPresent())));
         }

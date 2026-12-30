@@ -5,7 +5,6 @@ import dev.contextfence.artifact.InputCapture;
 import dev.contextfence.artifact.PayloadCodec;
 import dev.contextfence.artifact.PublicationService;
 import dev.contextfence.config.Checkpoints;
-import dev.contextfence.config.Tx;
 import dev.contextfence.processor.Processor;
 import dev.contextfence.processor.ProcessorRegistry;
 import java.util.Optional;
@@ -22,10 +21,9 @@ public class BuildExecutor {
     private final PayloadCodec codec;
     private final JsonMapper json;
     private final Checkpoints checkpoints;
-    private final Tx tx;
 
     BuildExecutor(JobQueue jobs, InputCapture capture, ProcessorRegistry processors, PublicationService publication,
-            PayloadCodec codec, JsonMapper json, Checkpoints checkpoints, Tx tx) {
+            PayloadCodec codec, JsonMapper json, Checkpoints checkpoints) {
         this.jobs = jobs;
         this.capture = capture;
         this.processors = processors;
@@ -33,7 +31,6 @@ public class BuildExecutor {
         this.codec = codec;
         this.json = json;
         this.checkpoints = checkpoints;
-        this.tx = tx;
     }
 
     public enum Outcome { PUBLISHED, REJECTED, SUPERSEDED, WAITING, FAILED }
@@ -50,7 +47,7 @@ public class BuildExecutor {
                 yield Outcome.SUPERSEDED;
             }
             case InputCapture.Result.DependencyNotReady(String reason) -> {
-                tx.write(() -> jobs.deadLetterInTx(job, "FAILED", reason));
+                jobs.waitForDependency(job, reason);
                 yield Outcome.WAITING;
             }
             case InputCapture.Result.Ready(CapturedInputs inputs) -> build(job, inputs);
@@ -61,8 +58,10 @@ public class BuildExecutor {
         checkpoints.reached(Checkpoints.Point.WORKER_AFTER_CAPTURE, job.artifactId());
         Processor processor = processors.find(job.recipeType()).orElseThrow();
         byte[] payload = codec.encode(processor.process(json.readTree(job.configJson()), inputs.inputs()));
-        return publication.publish(job, inputs, payload) instanceof PublicationService.Result.Published
-                ? Outcome.PUBLISHED
-                : Outcome.REJECTED;
+        if (publication.publish(job, inputs, payload) instanceof PublicationService.Result.Published) {
+            jobs.wakeDependents(job.artifactId());
+            return Outcome.PUBLISHED;
+        }
+        return Outcome.REJECTED;
     }
 }

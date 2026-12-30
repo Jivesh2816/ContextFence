@@ -48,7 +48,10 @@
       <plugin>
         <!-- *IT = integration tests against real PostgreSQL/Redis -->
         <groupId>org.apache.maven.plugins</groupId><artifactId>maven-failsafe-plugin</artifactId>
-        <configuration><forkCount>${it.forks}</forkCount><reuseForks>true</reuseForks></configuration>
+        <configuration>
+          <forkCount>${it.forks}</forkCount>
+          <reuseForks>true</reuseForks>
+        </configuration>
         <executions><execution><goals><goal>integration-test</goal><goal>verify</goal></goals></execution></executions>
       </plugin>
     </plugins>

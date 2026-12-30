@@ -5,8 +5,8 @@ Resumable record of what is built **and verified**. Specs: [PRD.md](PRD.md), [DE
 | Phase | Status | Requirements |
 |---|---|---|
 | 1 Foundation | **Passed** | FR-01, FR-02 |
-| 2 Consistency engine | In progress | FR-03, 04, 05, 07, 08 |
-| 3 Reliability under concurrency | Not started | FR-06, 07, 09 |
+| 2 Consistency engine | **Passed** | FR-03, 04, 05, 07, 08 |
+| 3 Reliability under concurrency | In progress | FR-06, 07, 09 |
 | 4 Developer experience and demo | Not started | FR-10, 12 |
 | 5 Core verification and delivery | Not started | FR-11 |
 | 6 Agent context reliability | Not started | FR-15, 16 |
@@ -42,3 +42,25 @@ Decisions and why:
 
 Additions beyond the API table: `POST/GET /api/v1/workspaces` (something has to create workspaces; demos use a new one per run
 instead of a destructive reset endpoint).
+
+## Phase 2: Consistency engine
+
+Verified: `scripts/test-backend.sh` → 12 unit + 29 integration tests, 0 failures.
+
+- **FR-03** complete manifests plus direct inputs; an incomplete manifest is never served.
+- **FR-04** version, pointer and event commit together. A crash injected before commit leaves none of them.
+- **FR-05** only descendants rebuild; unaffected revision IDs and attempt counts are unchanged; an event dispatches once.
+- **FR-07** a late v1 build is rejected both before dispatch (`STALE_INPUT`) and after it (`STALE_GENERATION`).
+- **FR-08** an update that commits between fetching bytes and the final check still blocks the read.
+
+Decisions and why:
+
+- **Two independent write fences.** The generation says "a newer build is wanted", but it only moves when the dispatcher runs.
+  The version check covers the gap between a source commit and its dispatch.
+- **The final read check is one SQL statement.** Under READ COMMITTED every statement gets its own snapshot, so two statements
+  could each look fine and still disagree. One statement cannot.
+- **Processing holds no locks.** An LLM call can take seconds. Holding row locks that long would block source updates, so work
+  runs unlocked and the short publication transaction re-checks everything.
+
+Test-harness bug found and fixed: parallel test JVMs were silently sharing one database. Each JVM now uses a database named
+after its process ID and holds a connection to it.

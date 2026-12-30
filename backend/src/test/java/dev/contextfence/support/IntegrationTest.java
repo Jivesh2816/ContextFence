@@ -1,14 +1,18 @@
 package dev.contextfence.support;
 
 import dev.contextfence.queue.BuildExecutor;
+import dev.contextfence.queue.OutboxDispatcher;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -35,8 +39,12 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @Import(IntegrationTest.TestBeans.class)
 public abstract class IntegrationTest {
     protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine").withReuse(true);
+    /** Held open for the life of this JVM. It marks the database as in use for the other forks. */
+    @SuppressWarnings("unused")
+    private static Connection owner;
+
     /** Forks may share the server (container reuse is opt-in), never a database. */
-    private static final String DATABASE = "fork_" + System.getProperty("surefire.forkNumber", "0");
+    private static final String DATABASE = "fork_" + ProcessHandle.current().pid();
 
     static {
         // Forks start their containers one at a time: Docker's Windows named pipe rejects simultaneous probes.
@@ -46,11 +54,31 @@ public abstract class IntegrationTest {
                 FileLock ignored = channel.lock()) {
             POSTGRES.start();
             try (Connection c = POSTGRES.createConnection(""); Statement s = c.createStatement()) {
-                s.execute("drop database if exists " + DATABASE + " with (force)");
+                dropAbandonedDatabases(s);
                 s.execute("create database " + DATABASE);
             }
+            owner = DriverManager.getConnection(jdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
         } catch (IOException | SQLException e) {
             throw new IllegalStateException(e);
+        }
+    }
+
+    private static String jdbcUrl() {
+        return "jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/" + DATABASE;
+    }
+
+    /** A reused server keeps databases of earlier runs. One without connections has no living owner. */
+    private static void dropAbandonedDatabases(Statement s) throws SQLException {
+        List<String> abandoned = new ArrayList<>();
+        try (ResultSet rs = s.executeQuery("""
+                select datname from pg_database d where datname like 'fork\\_%'
+                and not exists (select 1 from pg_stat_activity a where a.datname = d.datname)""")) {
+            while (rs.next()) {
+                abandoned.add(rs.getString(1));
+            }
+        }
+        for (String name : abandoned) {
+            s.execute("drop database if exists " + name);
         }
     }
 
@@ -65,8 +93,7 @@ public abstract class IntegrationTest {
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", () -> "jdbc:postgresql://" + POSTGRES.getHost() + ":"
-                + POSTGRES.getMappedPort(5432) + "/" + DATABASE);
+        registry.add("spring.datasource.url", IntegrationTest::jdbcUrl);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
         registry.add("contextfence.auth.admin-token", () -> Api.ADMIN);
@@ -84,6 +111,9 @@ public abstract class IntegrationTest {
 
     @Autowired
     protected BuildExecutor executor;
+
+    @Autowired
+    protected OutboxDispatcher dispatcher;
 
     protected Api api;
     protected UUID workspace;
@@ -111,6 +141,30 @@ public abstract class IntegrationTest {
             }
         }
         throw new AssertionError("queue did not drain");
+    }
+
+    /** Dispatches every pending event, then runs workers until the queue is idle. */
+    protected void settle() {
+        while (dispatcher.dispatchOnce().isPresent()) {
+            // keep going until the outbox is empty
+        }
+        drainJobs();
+    }
+
+    protected UUID activeRevision(UUID artifact) {
+        return jdbc.sql("select active_revision_id from artifact_defs where id = :id")
+                .param("id", artifact).query(UUID.class).optional().orElse(null);
+    }
+
+    /** Waits until some backend is blocked on a row lock, which proves that the lock is really taken. */
+    protected void awaitBlockedOnLock() {
+        long deadline = System.nanoTime() + 10_000_000_000L;
+        while (count("pg_stat_activity where wait_event_type = 'Lock' and datname = current_database()") == 0) {
+            if (System.nanoTime() > deadline) {
+                throw new AssertionError("nobody blocked on a lock");
+            }
+            Thread.onSpinWait();
+        }
     }
 
     protected int count(String fromClause) {

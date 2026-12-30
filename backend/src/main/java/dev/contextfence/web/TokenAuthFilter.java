@@ -46,6 +46,8 @@ class TokenAuthFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         String path = request.getServletPath();
+        // Freshness is only known at validation time, so no intermediary may keep a copy.
+        response.setHeader("Cache-Control", "no-store");
         if (PUBLIC_PREFIXES.stream().anyMatch(p -> path.equals(p) || path.startsWith(p + "/"))) {
             chain.doFilter(request, response);
             return;

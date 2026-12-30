@@ -16,7 +16,7 @@ wait $unit || { status=1; echo "UNIT TESTS FAILED"; }
 wait $it || { status=1; echo "INTEGRATION TESTS FAILED"; }
 for f in unit it; do
   echo "== $f"
-  if [ $status -eq 0 ]; then grep -E 'Tests run:|Total time' "$log/$f"; else grep -E 'Tests run:|ERROR|FAIL|Caused by|Total time' "$log/$f" | cut -c1-${WIDTH:-260} | grep -vE 'Help 1|re-run|Re-run|For more|full stack|dump' | head -${LINES_MAX:-40}; fi
+  if [ $status -eq 0 ]; then grep -E 'Tests run:|Total time' "$log/$f"; else grep -E 'Tests run:|ERROR|FAIL|Caused by|Total time' "$log/$f" | cut -c1-${WIDTH:-260} | grep -vE 'UnsatisfiedDep|Help 1|re-run|Re-run|For more|full stack|dump' | head -${LINES_MAX:-40}; fi
 done
 echo "full logs: $log"
 exit $status

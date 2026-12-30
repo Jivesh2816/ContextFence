@@ -78,6 +78,41 @@ public class JobQueue {
         return tx.write(() -> supersedeInTx(job, "STALE_GENERATION", reason));
     }
 
+    /**
+     * A parent is not fresh yet. This is not a failure, so it does not use up retries, but it is bounded: after
+     * the wait deadline the job goes to the dead letter state with the reason it was waiting for.
+     */
+    public void waitForDependency(ClaimedJob job, String reason) {
+        Duration backoff = Backoff.exponential(config.waitBase(), job.attemptNumber(), config.waitMax());
+        tx.write(() -> {
+            int waiting = jdbc.sql("""
+                    update jobs set state = 'WAITING_DEPENDENCY', lease_token = null, lease_expires_at = null,
+                                    waiting_since = coalesce(waiting_since, clock_timestamp()),
+                                    next_run_at = clock_timestamp() + cast(:backoff as interval), last_reason = :reason
+                    where id = :id and state = 'RUNNING' and lease_token = :token
+                      and (waiting_since is null or waiting_since > clock_timestamp() - cast(:deadline as interval))""")
+                    .param("backoff", interval(backoff)).param("reason", reason).param("id", job.jobId())
+                    .param("token", job.leaseToken()).param("deadline", interval(config.waitDeadline())).update();
+            if (waiting == 1) {
+                finishAttempt(job, "WAITING_DEPENDENCY", reason);
+            } else {
+                deadLetterInTx(job, "WAITING_DEPENDENCY", "WAIT_DEADLINE_EXCEEDED:" + reason);
+            }
+            return null;
+        });
+    }
+
+    /** Optional speed-up after a publication: children waiting for this artifact need not sit out their backoff. */
+    public void wakeDependents(UUID artifact) {
+        tx.write(() -> jdbc.sql("""
+                update jobs set next_run_at = clock_timestamp()
+                where id in (select j.id from jobs j
+                             join recipe_artifact_dependencies d on d.artifact_id = j.artifact_id
+                             where d.parent_artifact_id = :id and j.state = 'WAITING_DEPENDENCY'
+                             order by j.id for update of j skip locked)""")
+                .param("id", artifact).update());
+    }
+
     /** For callers that already hold the job row lock in their own transaction. */
     public boolean supersedeInTx(ClaimedJob job, String outcome, String reason) {
         return end(job, "SUPERSEDED", outcome, reason, true);

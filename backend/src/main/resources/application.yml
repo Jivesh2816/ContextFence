@@ -1,0 +1,63 @@
+spring:
+  application.name: contextfence
+  datasource:
+    url: ${CONTEXTFENCE_DB_URL:jdbc:postgresql://localhost:5432/contextfence}
+    username: ${CONTEXTFENCE_DB_USER:contextfence}
+    password: ${CONTEXTFENCE_DB_PASSWORD:contextfence}
+    hikari:
+      maximum-pool-size: ${CONTEXTFENCE_DB_POOL:10}
+      connection-timeout: 2000
+      data-source-properties:
+        socketTimeout: 15
+        connectTimeout: 3
+        ApplicationName: contextfence
+  threads.virtual.enabled: false
+  jackson.deserialization.fail-on-unknown-properties: true
+
+server:
+  port: ${PORT:8080}
+  address: ${CONTEXTFENCE_BIND:127.0.0.1}
+  shutdown: graceful
+  tomcat:
+    threads.max: 50
+    max-swallow-size: 2MB
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints.web.exposure.include: health,prometheus
+  endpoint.health.probes.enabled: true
+
+springdoc:
+  swagger-ui.path: /docs
+
+contextfence:
+  auth:
+    # No default token: the process refuses to start without at least one configured.
+    admin-token: ${CONTEXTFENCE_ADMIN_TOKEN:}
+    read-token: ${CONTEXTFENCE_READ_TOKEN:}
+    read-token-workspaces: ${CONTEXTFENCE_READ_TOKEN_WORKSPACES:}
+  limits:
+    max-payload-bytes: 262144
+    max-config-bytes: 8192
+    max-fan-in: 16
+    max-sources: ${CONTEXTFENCE_MAX_SOURCES:200}
+    max-artifacts: ${CONTEXTFENCE_MAX_ARTIFACTS:200}
+  worker:
+    executor-threads: ${CONTEXTFENCE_EXECUTOR_THREADS:2}
+    poll-interval: ${CONTEXTFENCE_POLL_INTERVAL:200ms}
+    lease: ${CONTEXTFENCE_LEASE:30s}
+    heartbeat: ${CONTEXTFENCE_HEARTBEAT:10s}
+    max-failures: 3
+    retry-base: 1s
+    wait-base: 500ms
+    wait-max: 15s
+    wait-deadline: 10m
+    processing-delay: ${CONTEXTFENCE_PROCESSING_DELAY:0ms}
+
+---
+spring:
+  config.activate.on-profile: worker
+server:
+  port: ${PORT:8081}

@@ -1,0 +1,16 @@
+target/
+node_modules/
+.next/
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.env
+.env.local
+*.log
+*.tsbuildinfo
+.idea/
+.vscode/
+benchmarks/out/
+examples/out/

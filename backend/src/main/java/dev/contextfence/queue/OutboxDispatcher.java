@@ -49,7 +49,9 @@ public class OutboxDispatcher {
                 return OptionalInt.empty();
             }
             Event event = next.get();
-            List<UUID> affected = definitions.lockAffectedBy(event.sourceId());
+            List<UUID> affected = checkpoints.dispatchWholeWorkspace()
+                    ? definitions.lockAll(event.workspaceId())
+                    : definitions.lockAffectedBy(event.sourceId());
             for (UUID artifact : affected) {
                 jobs.enqueue(artifact, definitions.advanceGeneration(artifact).orElseThrow());
             }

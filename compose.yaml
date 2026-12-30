@@ -65,5 +65,20 @@ services:
       <<: *health
       test: [CMD-SHELL, "curl -fsS http://localhost:8081/actuator/health/readiness"]
 
+  console:
+    image: contextfence-console:local
+    build: ./console
+    restart: unless-stopped
+    environment:
+      CONTEXTFENCE_API_URL: http://api:8080
+      CONTEXTFENCE_WORKER_URL: http://worker:8081
+      CONTEXTFENCE_READ_TOKEN: ${CONTEXTFENCE_READ_TOKEN:-local-demo-reader}
+      # Local demo buttons. Both lines must go in any shared deployment.
+      CONTEXTFENCE_ADMIN_TOKEN: ${CONTEXTFENCE_ADMIN_TOKEN:-local-demo-admin}
+      CONTEXTFENCE_DEMO_CONTROLS: "true"
+    ports: ["127.0.0.1:${CONTEXTFENCE_CONSOLE_PORT:-3000}:3000"]
+    depends_on:
+      api: {condition: service_healthy}
+
 volumes:
   postgres-data:

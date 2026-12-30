@@ -49,6 +49,14 @@ class DemoController {
         return state();
     }
 
+    enum Scope { AFFECTED, WORKSPACE }
+
+    @PostMapping("/dispatcher/scope/{scope}")
+    Map<String, Object> scope(@PathVariable Scope scope) {
+        gates.dispatchWholeWorkspace(scope == Scope.WORKSPACE);
+        return state();
+    }
+
     @PostMapping("/dispatcher/resume")
     Map<String, Object> resume() {
         gates.pauseDispatcher(false);

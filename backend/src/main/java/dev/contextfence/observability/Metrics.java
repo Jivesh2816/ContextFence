@@ -90,7 +90,8 @@ public class Metrics {
             return null;
         }
         for (ValueAtPercentile v : readLatency.takeSnapshot().percentileValues()) {
-            if (v.percentile() == wanted) {
+            // Percentiles cover a sliding window. An idle window reports 0, which would look like a perfect result.
+            if (v.percentile() == wanted && v.value() > 0) {
                 return v.value(TimeUnit.MILLISECONDS);
             }
         }

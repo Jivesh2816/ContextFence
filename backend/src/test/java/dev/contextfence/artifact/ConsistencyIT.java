@@ -142,6 +142,8 @@ class ConsistencyIT extends IntegrationTest {
         Api.Response graph = api.get(base + "/graph");
         assertThat(graph.body().get("edges")).hasSize(5);
         assertThat(graph.body().get("sources")).hasSize(3);
+        assertThat(graph.body().get("edges").valueStream().filter(e -> e.get("outdated").asBoolean())
+                .map(e -> e.get("from").stringValue())).as("only the changed source").containsExactly(a.toString());
     }
 
     @Test

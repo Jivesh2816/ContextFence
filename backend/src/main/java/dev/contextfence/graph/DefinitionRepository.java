@@ -87,6 +87,12 @@ public class DefinitionRepository {
                 .param("s", source).query(UUID.class).list();
     }
 
+    /** Only used by the benchmark's global-rebuild baseline. */
+    public List<UUID> lockAll(UUID workspace) {
+        return jdbc.sql("select id from artifact_defs where workspace_id = :ws order by id for update")
+                .param("ws", workspace).query(UUID.class).list();
+    }
+
     public Optional<Long> advanceGeneration(UUID artifact) {
         return jdbc.sql("""
                 update artifact_defs set desired_generation = desired_generation + 1

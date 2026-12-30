@@ -55,7 +55,8 @@ class ArtifactQueries {
 
     record SourcePin(UUID sourceId, String slug, long version) {}
 
-    record Edge(UUID from, UUID to, String kind) {}
+    /** {@code outdated}: the active revision was built from an older version of this direct source. */
+    record Edge(UUID from, UUID to, String kind, boolean outdated) {}
 
     record SourceNode(UUID id, String slug, long currentVersion) {}
 
@@ -130,13 +131,17 @@ class ArtifactQueries {
 
     List<Edge> edges(UUID workspace) {
         return jdbc.sql("""
-                select source_id as "from", artifact_id as "to", 'SOURCE' as kind
-                from recipe_source_dependencies where workspace_id = :ws
+                select r.source_id, r.artifact_id, 'SOURCE', coalesce(i.version <> s.current_version, false)
+                from recipe_source_dependencies r
+                join sources s on s.id = r.source_id
+                join artifact_defs d on d.id = r.artifact_id
+                left join artifact_direct_source_inputs i on i.revision_id = d.active_revision_id and i.source_id = s.id
+                where r.workspace_id = :ws
                 union all
-                select parent_artifact_id, artifact_id, 'ARTIFACT'
+                select parent_artifact_id, artifact_id, 'ARTIFACT', false
                 from recipe_artifact_dependencies where workspace_id = :ws""")
                 .param("ws", workspace)
-                .query((rs, n) -> new Edge(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3)))
+                .query((rs, n) -> new Edge(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getBoolean(4)))
                 .list();
     }
 }

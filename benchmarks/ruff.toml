@@ -1,0 +1,3 @@
+extend = "../sdk/python/pyproject.toml"
+src = ["."]
+line-length = 130

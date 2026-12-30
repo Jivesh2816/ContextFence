@@ -27,4 +27,9 @@ public interface Checkpoints {
     default boolean dispatcherPaused() {
         return false;
     }
+
+    /** Benchmark baseline: rebuild the whole workspace after every change instead of only the descendants. */
+    default boolean dispatchWholeWorkspace() {
+        return false;
+    }
 }

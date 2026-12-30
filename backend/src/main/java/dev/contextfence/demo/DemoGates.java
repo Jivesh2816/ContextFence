@@ -30,6 +30,7 @@ class DemoGates implements Checkpoints {
 
     private final Map<UUID, Gate> workerGates = new ConcurrentHashMap<>();
     private volatile boolean dispatcherPaused;
+    private volatile boolean wholeWorkspace;
 
     void arm(UUID artifact) {
         Gate previous = workerGates.put(artifact, new Gate());
@@ -61,6 +62,15 @@ class DemoGates implements Checkpoints {
     @Override
     public boolean dispatcherPaused() {
         return dispatcherPaused;
+    }
+
+    void dispatchWholeWorkspace(boolean whole) {
+        wholeWorkspace = whole;
+    }
+
+    @Override
+    public boolean dispatchWholeWorkspace() {
+        return wholeWorkspace;
     }
 
     @Override

@@ -111,6 +111,7 @@ class OutageIT extends IntegrationTest {
         assertThat(api.get("/health").status()).isEqualTo(503);
 
         databaseLink.restore();
+        awaitRecovery(() -> api.read(workspace, artifact));
         assertThat(text()).isEqualTo("v1");
     }
 }

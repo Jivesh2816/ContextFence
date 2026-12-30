@@ -1,5 +1,7 @@
 package dev.contextfence.support;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import dev.contextfence.queue.BuildExecutor;
 import dev.contextfence.queue.OutboxDispatcher;
 import java.io.IOException;
@@ -15,6 +17,7 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -104,6 +107,11 @@ public abstract class IntegrationTest {
         FlakyProcessor flakyProcessor() {
             return new FlakyProcessor();
         }
+
+        @Bean
+        RecordingExporter recordingExporter() {
+            return new RecordingExporter();
+        }
     }
 
     @DynamicPropertySource
@@ -182,6 +190,19 @@ public abstract class IntegrationTest {
     protected UUID activeRevision(UUID artifact) {
         return jdbc.sql("select active_revision_id from artifact_defs where id = :id")
                 .param("id", artifact).query(UUID.class).optional().orElse(null);
+    }
+
+    /**
+     * For the moment after an outage. The pool trusts a connection it used within the last 500 ms, so the first
+     * requests may still draw a dead one and get a 503. That is fail-closed, but recovery has to be prompt.
+     */
+    protected static void awaitRecovery(Supplier<Api.Response> request) {
+        long deadline = System.nanoTime() + 10_000_000_000L;
+        Api.Response response;
+        while ((response = request.get()).status() == 503 && System.nanoTime() < deadline) {
+            Thread.onSpinWait();
+        }
+        assertThat(response.status()).isEqualTo(200);
     }
 
     /** Waits until some backend is blocked on a row lock, which proves that the lock is really taken. */

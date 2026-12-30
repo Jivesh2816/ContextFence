@@ -8,4 +8,4 @@ import java.util.UUID;
  */
 public record ClaimedJob(
         UUID jobId, UUID artifactId, UUID workspaceId, long generation, int attemptNumber, int failures,
-        UUID leaseToken, String recipeType, String configJson) {}
+        UUID leaseToken, String recipeType, String configJson, String traceParent) {}

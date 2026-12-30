@@ -143,6 +143,6 @@ class ContextRevalidationIT extends IntegrationTest {
         assertThat(response.status()).isEqualTo(503);
         assertThat(response.body().get("status").stringValue()).isEqualTo("UNAVAILABLE");
         databaseLink.restore();
-        assertThat(revalidate(held).status()).isEqualTo(200);
+        awaitRecovery(() -> revalidate(held));
     }
 }

@@ -6,7 +6,9 @@ import dev.contextfence.artifact.ArtifactQueries.Verdict;
 import dev.contextfence.cache.PayloadCache;
 import dev.contextfence.config.Checkpoints;
 import dev.contextfence.config.Hashing;
+import dev.contextfence.observability.Tracing;
 import dev.contextfence.web.ApiException;
+import io.opentelemetry.api.trace.Span;
 import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -26,15 +28,33 @@ class GuardedReadService {
     private final PayloadCodec codec;
     private final PayloadCache cache;
     private final Checkpoints checkpoints;
+    private final Tracing tracing;
 
-    GuardedReadService(ArtifactQueries queries, PayloadCodec codec, PayloadCache cache, Checkpoints checkpoints) {
+    GuardedReadService(ArtifactQueries queries, PayloadCodec codec, PayloadCache cache, Checkpoints checkpoints,
+            Tracing tracing) {
         this.queries = queries;
         this.codec = codec;
         this.cache = cache;
         this.checkpoints = checkpoints;
+        this.tracing = tracing;
     }
 
     ReadResult read(UUID workspace, UUID artifact) {
+        return tracing.span("contextfence.artifact.read", span -> {
+            span.setAttribute("contextfence.artifact.id", artifact.toString());
+            ReadResult result = read(workspace, artifact, span);
+            span.setAttribute("contextfence.outcome", result.status().name());
+            if (result.reason() != null) {
+                span.setAttribute("contextfence.reason", result.reason());
+            }
+            if (result.revisionId() != null) {
+                span.setAttribute("contextfence.revision.id", result.revisionId().toString());
+            }
+            return result;
+        });
+    }
+
+    private ReadResult read(UUID workspace, UUID artifact, Span span) {
         Verdict verdict = null;
         for (int i = 0; i < MAX_CANDIDATES; i++) {
             Candidate candidate = queries.candidate(workspace, artifact).orElseThrow(() -> ApiException.notFound("artifact"));
@@ -42,6 +62,7 @@ class GuardedReadService {
             if (candidate.revisionId() != null) {
                 var key = new PayloadCache.Key(workspace, artifact, candidate.revisionId(), candidate.sha256());
                 payload = cache.get(key).orElse(null);
+                span.setAttribute("contextfence.cache.hit", payload != null);
                 if (payload == null) {
                     payload = queries.payload(candidate.revisionId());
                     if (!Hashing.sha256(payload).equals(candidate.sha256())) {

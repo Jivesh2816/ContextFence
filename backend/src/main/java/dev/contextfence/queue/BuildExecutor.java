@@ -8,6 +8,7 @@ import dev.contextfence.cache.PayloadCache;
 import dev.contextfence.config.Checkpoints;
 import dev.contextfence.config.ContextFenceProperties;
 import dev.contextfence.observability.Metrics;
+import dev.contextfence.observability.Tracing;
 import dev.contextfence.processor.Processor;
 import dev.contextfence.processor.ProcessorRegistry;
 import java.time.Duration;
@@ -33,12 +34,14 @@ public class BuildExecutor {
     private final LeaseHeartbeat heartbeat;
     private final PayloadCache cache;
     private final Metrics metrics;
+    private final Tracing tracing;
     /** Stands in for the cost of a real model call in demos and benchmarks. */
     private final Duration processingDelay;
 
     BuildExecutor(JobQueue jobs, InputCapture capture, ProcessorRegistry processors, PublicationService publication,
             PayloadCodec codec, JsonMapper json, Checkpoints checkpoints,
-            LeaseHeartbeat heartbeat, PayloadCache cache, Metrics metrics, ContextFenceProperties properties) {
+            LeaseHeartbeat heartbeat, PayloadCache cache, Metrics metrics, Tracing tracing,
+            ContextFenceProperties properties) {
         this.jobs = jobs;
         this.capture = capture;
         this.processors = processors;
@@ -49,6 +52,7 @@ public class BuildExecutor {
         this.heartbeat = heartbeat;
         this.cache = cache;
         this.metrics = metrics;
+        this.tracing = tracing;
         this.processingDelay = properties.worker().processingDelay();
     }
 
@@ -61,7 +65,16 @@ public class BuildExecutor {
 
     public Outcome execute(ClaimedJob job) {
         long start = System.nanoTime();
-        Result result = attempt(job);
+        Result result = tracing.linkedSpan("contextfence.job.attempt", job.traceParent(), span -> {
+            span.setAttribute("contextfence.job.id", job.jobId().toString())
+                    .setAttribute("contextfence.artifact.id", job.artifactId().toString())
+                    .setAttribute("contextfence.job.generation", job.generation())
+                    .setAttribute("contextfence.job.attempt", job.attemptNumber());
+            Result ended = attempt(job);
+            span.setAttribute("contextfence.outcome", ended.outcome().name())
+                    .setAttribute("contextfence.reason", ended.reason());
+            return ended;
+        });
         metrics.job(result.outcome().name(), result.reason());
         if (result.outcome() == Outcome.PUBLISHED) {
             metrics.rebuilt(Duration.ofNanos(System.nanoTime() - start));
@@ -90,7 +103,10 @@ public class BuildExecutor {
         // Only processing failures are handled here. If the database fails, the lease expires and the job is reclaimed.
         try (LeaseHeartbeat.Handle ignored = heartbeat.keepAlive(job)) {
             checkpoints.reached(Checkpoints.Point.WORKER_AFTER_CAPTURE, job.artifactId());
-            payload = process(job, inputs);
+            payload = tracing.span("contextfence.processor.run", span -> {
+                span.setAttribute("contextfence.processor", job.recipeType());
+                return process(job, inputs);
+            });
         } catch (Processor.PermanentFailure e) {
             jobs.deadLetter(job, e.getMessage());
             return new Result(Outcome.FAILED, "PERMANENT");

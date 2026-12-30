@@ -3,6 +3,7 @@ package dev.contextfence.queue;
 import dev.contextfence.config.ContextFenceProperties;
 import dev.contextfence.config.Tx;
 import dev.contextfence.observability.AuditLog;
+import dev.contextfence.observability.Tracing;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
@@ -32,8 +33,9 @@ public class JobQueue {
 
     /** Called inside the transaction that advanced the generation. */
     public void enqueue(UUID artifact, long generation) {
-        jdbc.sql("insert into jobs (id, artifact_id, generation, state) values (:id, :a, :g, 'QUEUED')")
-                .param("id", UUID.randomUUID()).param("a", artifact).param("g", generation).update();
+        jdbc.sql("insert into jobs (id, artifact_id, generation, state, trace_parent) values (:id, :a, :g, 'QUEUED', :trace)")
+                .param("id", UUID.randomUUID()).param("a", artifact).param("g", generation)
+                .param("trace", Tracing.currentTraceparent()).update();
     }
 
     /** Claims one eligible job, or takes over one whose lease expired. SKIP LOCKED lets workers claim in parallel. */
@@ -59,7 +61,7 @@ public class JobQueue {
     private Optional<ClaimedJob> reclaim(UUID id) {
         ClaimedJob abandoned = jdbc.sql("""
                 select j.id as job_id, j.artifact_id, d.workspace_id, j.generation, j.attempt_count as attempt_number,
-                       j.failures, j.lease_token, d.recipe_type, d.config::text as config_json
+                       j.failures, j.lease_token, d.recipe_type, d.config::text as config_json, j.trace_parent
                 from jobs j join artifact_defs d on d.id = j.artifact_id where j.id = :id""")
                 .param("id", id).query(ClaimedJob.class).single();
         if (abandoned.failures() >= config.maxRetries()) {
@@ -122,7 +124,7 @@ public class JobQueue {
                 where j.id = :id and d.id = j.artifact_id
                 returning j.id as job_id, j.artifact_id, d.workspace_id, j.generation,
                           j.attempt_count as attempt_number, j.failures, j.lease_token,
-                          d.recipe_type, d.config::text as config_json""")
+                          d.recipe_type, d.config::text as config_json, j.trace_parent""")
                 .param("id", job).param("token", token).param("lease", interval(config.lease()))
                 .query(ClaimedJob.class).single();
         jdbc.sql("insert into job_attempts (id, job_id, attempt_number, lease_token) values (:id, :job, :n, :token)")

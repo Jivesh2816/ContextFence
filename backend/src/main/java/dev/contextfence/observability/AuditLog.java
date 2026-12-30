@@ -1,5 +1,6 @@
 package dev.contextfence.observability;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -34,6 +35,8 @@ public class AuditLog {
     }
 
     private void append(UUID workspace, UUID source, UUID artifact, UUID job, String type, Map<String, ?> metadata) {
+        Map<String, Object> entry = new LinkedHashMap<>(metadata);
+        Tracing.correlate(entry);
         jdbc.sql("""
                 insert into audit_events (id, workspace_id, source_id, artifact_id, job_id, type, metadata)
                 values (:id, :workspace, :source, :artifact, :job, :type, cast(:metadata as jsonb))
@@ -44,7 +47,7 @@ public class AuditLog {
                 .param("artifact", artifact, java.sql.Types.OTHER)
                 .param("job", job, java.sql.Types.OTHER)
                 .param("type", type)
-                .param("metadata", json.writeValueAsString(metadata))
+                .param("metadata", json.writeValueAsString(entry))
                 .update();
     }
 }

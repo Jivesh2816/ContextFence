@@ -17,7 +17,7 @@ const JOBS: Record<JobState, { label: string; icon: string; tone: Tone }> = {
   DEAD_LETTER: { label: "Given up", icon: "×", tone: "critical" },
 };
 
-function Badge({ label, icon, tone }: { label: string; icon: string; tone: Tone }) {
+export function Badge({ label, icon, tone }: { label: string; icon: string; tone: Tone }) {
   return <span className="badge"><span className={`dot ${tone}`} aria-hidden>{icon}</span>{label}</span>;
 }
 

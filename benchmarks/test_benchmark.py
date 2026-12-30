@@ -2,6 +2,7 @@
 
 import time
 
+from agent_eval import Facts, is_obsolete
 from run import GroundTruth, percentile
 from strategies import TtlCache
 from workload import PROFILES, generate, versions_in
@@ -63,3 +64,11 @@ def test_percentile_is_an_observed_value():
     assert percentile([], 0.5) is None
     assert percentile([5.0], 0.99) == 5.0
     assert percentile([float(i) for i in range(1, 101)], 0.95) == 95.0
+
+
+def test_agent_answer_is_judged_by_the_versions_it_contains():
+    committed = {"hours": 2, "returns": 1}
+    current, old = Facts.text("hours", 2), Facts.text("hours", 1)
+    assert is_obsolete(f"{Facts.text('returns', 1)} {old}", committed)
+    assert not is_obsolete(f"{Facts.text('returns', 1)} {current}", committed)
+    assert not is_obsolete(None, committed)

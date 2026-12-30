@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AgentSessions } from "@/components/agent-sessions";
 import { NoWorkspace, useWorkspace, useWorkspacePath } from "@/components/shell";
 import { JobBadge } from "@/components/status";
 import { Timeline } from "@/components/timeline";
@@ -48,6 +49,7 @@ export default function Activity() {
         </section>
         <section><h2>Timeline</h2><Timeline filter={job ? `&jobId=${job.id}` : artifactFilter || sourceFilter} /></section>
       </div>
+      <section><h2>Agent context checks</h2><AgentSessions /></section>
     </>
   );
 }

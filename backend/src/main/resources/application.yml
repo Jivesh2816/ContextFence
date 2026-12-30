@@ -16,6 +16,8 @@ spring:
     timeout: 100ms
     connect-timeout: 250ms
   threads.virtual.enabled: false
+  # The read span already records hit or miss. One span per Redis command would only repeat it.
+  autoconfigure.exclude: org.springframework.boot.data.redis.autoconfigure.observation.LettuceObservationAutoConfiguration
   jackson.deserialization.fail-on-unknown-properties: true
 
 server:
@@ -34,6 +36,20 @@ management:
   endpoint.health.probes.enabled: true
   # Ready means the authority is reachable. Redis is an optimization, so losing it only degrades the service.
   endpoint.health.group.readiness.include: readinessState,db
+  # No exporter exists until OTEL_EXPORTER_OTLP_ENDPOINT is set. Then spans go out in the background with a bounded
+  # queue and are dropped when the collector is slow or away.
+  tracing:
+    sampling.probability: ${CONTEXTFENCE_TRACE_SAMPLING:1.0}
+    propagation.consume: W3C
+    # Callers cannot attach data of their own to our logs and spans.
+    baggage.enabled: false
+  opentelemetry.tracing:
+    export:
+      max-queue-size: 2048
+      schedule-delay: 1s
+      timeout: 5s
+      otlp: {connect-timeout: 1s, timeout: 3s}
+    limits.max-attribute-value-length: 256
 
 springdoc:
   swagger-ui.path: /docs

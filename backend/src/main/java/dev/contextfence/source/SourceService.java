@@ -5,6 +5,7 @@ import dev.contextfence.config.ContextFenceProperties;
 import dev.contextfence.config.Hashing;
 import dev.contextfence.config.Tx;
 import dev.contextfence.observability.AuditLog;
+import dev.contextfence.observability.Tracing;
 import dev.contextfence.source.SourceRepository.SourceView;
 import dev.contextfence.web.ApiException;
 import dev.contextfence.workspace.WorkspaceRepository;
@@ -22,15 +23,17 @@ public class SourceService {
     private final AuditLog audit;
     private final ContextFenceProperties.Limits limits;
     private final Checkpoints checkpoints;
+    private final Tracing tracing;
 
     SourceService(Tx tx, SourceRepository sources, WorkspaceRepository workspaces, AuditLog audit,
-            ContextFenceProperties properties, Checkpoints checkpoints) {
+            ContextFenceProperties properties, Checkpoints checkpoints, Tracing tracing) {
         this.tx = tx;
         this.sources = sources;
         this.workspaces = workspaces;
         this.audit = audit;
         this.limits = properties.limits();
         this.checkpoints = checkpoints;
+        this.tracing = tracing;
     }
 
     public SourceView create(UUID workspace, String slug, String content) {
@@ -58,6 +61,15 @@ public class SourceService {
      */
     public SourceView update(UUID workspace, UUID source, long expectedVersion, String content) {
         byte[] payload = bytes(content);
+        return tracing.span("contextfence.source.update", span -> {
+            SourceView updated = updateInTx(workspace, source, expectedVersion, payload);
+            span.setAttribute("contextfence.source.id", source.toString())
+                    .setAttribute("contextfence.source.version", updated.currentVersion());
+            return updated;
+        });
+    }
+
+    private SourceView updateInTx(UUID workspace, UUID source, long expectedVersion, byte[] payload) {
         return tx.write(() -> {
             long current = sources.lockCurrentVersion(workspace, source)
                     .orElseThrow(() -> ApiException.notFound("source"));

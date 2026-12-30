@@ -4,6 +4,7 @@ import dev.contextfence.config.Checkpoints;
 import dev.contextfence.config.Hashing;
 import dev.contextfence.config.Tx;
 import dev.contextfence.observability.AuditLog;
+import dev.contextfence.observability.Tracing;
 import dev.contextfence.queue.ClaimedJob;
 import dev.contextfence.queue.JobQueue;
 import java.util.Map;
@@ -25,13 +26,15 @@ public class PublicationService {
     private final JobQueue jobs;
     private final AuditLog audit;
     private final Checkpoints checkpoints;
+    private final Tracing tracing;
 
-    PublicationService(JdbcClient jdbc, Tx tx, JobQueue jobs, AuditLog audit, Checkpoints checkpoints) {
+    PublicationService(JdbcClient jdbc, Tx tx, JobQueue jobs, AuditLog audit, Checkpoints checkpoints, Tracing tracing) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.jobs = jobs;
         this.audit = audit;
         this.checkpoints = checkpoints;
+        this.tracing = tracing;
     }
 
     public enum Rejection {
@@ -63,6 +66,19 @@ public class PublicationService {
     private record JobRow(String state, UUID leaseToken, boolean leaseValid) {}
 
     public Result publish(ClaimedJob job, CapturedInputs captured, byte[] payload) {
+        return tracing.span("contextfence.artifact.publish", span -> {
+            Result result = publishOrReject(job, captured, payload);
+            switch (result) {
+                case Result.Published p -> span.setAttribute("contextfence.outcome", "PUBLISHED")
+                        .setAttribute("contextfence.revision.id", p.revisionId().toString());
+                case Result.Rejected r -> span.setAttribute("contextfence.outcome", "REJECTED")
+                        .setAttribute("contextfence.reason", r.reason().name());
+            }
+            return result;
+        });
+    }
+
+    private Result publishOrReject(ClaimedJob job, CapturedInputs captured, byte[] payload) {
         String sha256 = Hashing.sha256(payload);
         Result result;
         try {

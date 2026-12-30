@@ -1,0 +1,14 @@
+# Optional local trace viewer: docker compose -f compose.yaml -f compose.observability.yaml up -d
+# UI on http://127.0.0.1:16686. Traces live in memory only.
+services:
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    ports: ["127.0.0.1:16686:16686", "127.0.0.1:4318:4318"]
+  api:
+    environment: &export
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_SERVICE_NAME: contextfence-api
+  worker:
+    environment:
+      <<: *export
+      OTEL_SERVICE_NAME: contextfence-worker

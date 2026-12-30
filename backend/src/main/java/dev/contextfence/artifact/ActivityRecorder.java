@@ -1,6 +1,7 @@
 package dev.contextfence.artifact;
 
 import dev.contextfence.observability.AuditLog;
+import dev.contextfence.observability.Tracing;
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.annotation.PreDestroy;
 import java.util.LinkedHashMap;
@@ -15,9 +16,9 @@ import org.slf4j.MDC;
 import org.springframework.stereotype.Component;
 
 /**
- * Puts blocked reads, context checks and the reads of identified agent runs on the operator timeline. Strictly best effort: writes happen on another thread after
- * the answer is decided, and entries are dropped when the small queue is full, so recording can neither slow
- * down nor change a read. Counters, not this timeline, are the place to count reads.
+ * Puts blocked reads, context checks and the reads of identified agent runs on the operator timeline. Strictly
+ * best effort: writes happen on another thread after the answer is decided, and entries are dropped when the
+ * small queue is full, so recording can neither slow down nor change a read. To count reads, use the counters.
  */
 @Component
 public class ActivityRecorder {
@@ -49,11 +50,7 @@ public class ActivityRecorder {
 
     private void submit(UUID workspace, UUID artifact, String type, Map<String, Object> metadata) {
         Map<String, Object> entry = new LinkedHashMap<>(metadata);
-        for (String key : new String[] {"requestId", "agentRun"}) {
-            if (MDC.get(key) != null) {
-                entry.put(key, MDC.get(key));
-            }
-        }
+        Tracing.correlate(entry); // here, because the writer thread knows neither request nor span
         writer.execute(() -> {
             try {
                 audit.artifact(workspace, artifact, type, entry);

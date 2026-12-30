@@ -89,10 +89,15 @@ class ConcurrencyStressIT extends IntegrationTest {
                     return null;
                 }));
             }
-            for (Future<?> writer : writers) {
-                writer.get();
+            try {
+                for (Future<?> writer : writers) {
+                    writer.get();
+                }
+            } finally {
+                // Also after a failure, or closing the pool would wait forever and hide it.
+                stop.set(true);
+                writers.forEach(w -> w.cancel(true));
             }
-            stop.set(true);
             for (Future<?> f : background) {
                 f.get();
             }

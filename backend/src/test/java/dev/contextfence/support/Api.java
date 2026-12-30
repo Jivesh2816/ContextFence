@@ -20,6 +20,8 @@ public class Api {
     private static final JsonMapper JSON = JsonMapper.shared();
     private final HttpClient http = HttpClient.newHttpClient();
     private final String base;
+    /** Sent with every request when set, the way a traced client does. */
+    public String traceparent;
 
     public record Response(int status, JsonNode body, String raw, java.net.http.HttpHeaders headers) {}
 
@@ -35,6 +37,9 @@ public class Api {
                         : HttpRequest.BodyPublishers.ofString(body instanceof String s ? s : JSON.writeValueAsString(body)));
         if (token != null) {
             request.header("Authorization", "Bearer " + token);
+        }
+        if (traceparent != null) {
+            request.header("traceparent", traceparent).header("baggage", "note=smuggled");
         }
         try {
             HttpResponse<String> r = http.send(request.build(), HttpResponse.BodyHandlers.ofString());

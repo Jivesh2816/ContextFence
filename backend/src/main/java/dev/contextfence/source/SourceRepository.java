@@ -1,5 +1,6 @@
 package dev.contextfence.source;
 
+import dev.contextfence.observability.Tracing;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -45,8 +46,9 @@ public class SourceRepository {
     }
 
     void insertUpdateEvent(UUID source, long version) {
-        jdbc.sql("insert into outbox_events (id, source_id, source_version, event_type) values (:id, :s, :v, 'SOURCE_UPDATED')")
-                .param("id", UUID.randomUUID()).param("s", source).param("v", version).update();
+        jdbc.sql("insert into outbox_events (id, source_id, source_version, event_type, trace_parent) values (:id, :s, :v, 'SOURCE_UPDATED', :trace)")
+                .param("id", UUID.randomUUID()).param("s", source).param("v", version)
+                .param("trace", Tracing.currentTraceparent()).update();
     }
 
     Optional<SourceView> find(UUID workspace, UUID source) {

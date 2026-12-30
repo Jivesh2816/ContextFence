@@ -1,0 +1,98 @@
+trace a8470a1f
+      0.0 ms  worker  contextfence.job.attempt  hours  REJECTED STALE_INPUT
+                       ^ caused by trace a1c80099
+    583.2 ms  worker    contextfence.processor.run
+    584.4 ms  worker    contextfence.artifact.publish  REJECTED STALE_INPUT
+
+trace 6733bd0a
+     29.4 ms  agent   contextfence.agent.run  ANSWERED
+     32.9 ms  agent     MCP send tools/call get_fresh_context
+     35.6 ms  mcp         tools/call get_fresh_context  FRESH
+     39.8 ms  mcp           HTTP GET
+     46.3 ms  api             http get /api/v1/workspaces/{workspaceId}/artifacts/{id}
+     48.1 ms  api               contextfence.artifact.read  intake-answer  FRESH
+    476.3 ms  agent     MCP send tools/call get_fresh_context
+    478.5 ms  mcp         tools/call get_fresh_context  FRESH
+    480.1 ms  mcp           HTTP GET
+    484.1 ms  api             http get /api/v1/workspaces/{workspaceId}/artifacts/{id}
+    487.2 ms  api               contextfence.artifact.read  return-answer  FRESH
+    511.4 ms  agent     contextfence.agent.prepare
+    590.4 ms  agent     MCP send tools/call revalidate_context
+    592.9 ms  mcp         tools/call revalidate_context  STALE SOURCE_VERSION_CHANGED
+    594.7 ms  mcp           HTTP POST
+    599.4 ms  api             http post /api/v1/workspaces/{workspaceId}/context/revalidate
+    659.2 ms  api               contextfence.context.revalidate  STALE SOURCE_VERSION_CHANGED
+    723.1 ms  agent     HTTP GET
+    728.0 ms  api         http get /api/v1/workspaces/{workspaceId}/events
+    784.1 ms  agent     MCP send tools/call get_fresh_context
+    786.6 ms  mcp         tools/call get_fresh_context  STALE SOURCE_VERSION_CHANGED
+    788.3 ms  mcp           HTTP GET
+    793.4 ms  api             http get /api/v1/workspaces/{workspaceId}/artifacts/{id}
+    796.2 ms  api               contextfence.artifact.read  intake-answer  STALE SOURCE_VERSION_CHANGED
+    830.4 ms  agent     MCP send tools/call get_data_provenance
+    833.1 ms  mcp         tools/call get_data_provenance  STALE
+    834.7 ms  mcp           HTTP GET
+    838.9 ms  api             http get /api/v1/workspaces/{workspaceId}/artifacts/{id}/lineage
+    941.7 ms  agent     MCP send tools/call get_fresh_context
+    945.3 ms  mcp         tools/call get_fresh_context  STALE SOURCE_VERSION_CHANGED
+    947.1 ms  mcp           HTTP GET
+    951.0 ms  api             http get /api/v1/workspaces/{workspaceId}/artifacts/{id}
+    952.9 ms  api               contextfence.artifact.read  intake-answer  STALE SOURCE_VERSION_CHANGED
+   1075.7 ms  agent     MCP send tools/call get_fresh_context
+   1077.7 ms  mcp         tools/call get_fresh_context  STALE SOURCE_VERSION_CHANGED
+   1079.3 ms  mcp           HTTP GET
+   1083.2 ms  api             http get /api/v1/workspaces/{workspaceId}/artifacts/{id}
+   1084.9 ms  api               contextfence.artifact.read  intake-answer  STALE SOURCE_VERSION_CHANGED
+   1308.4 ms  agent     MCP send tools/call get_fresh_context
+   1311.0 ms  mcp         tools/call get_fresh_context  STALE SOURCE_VERSION_CHANGED
+   1313.2 ms  mcp           HTTP GET
+   1318.6 ms  api             http get /api/v1/workspaces/{workspaceId}/artifacts/{id}
+   1322.9 ms  api               contextfence.artifact.read  intake-answer  STALE SOURCE_VERSION_CHANGED
+   1756.7 ms  agent     MCP send tools/call get_fresh_context
+   1759.2 ms  mcp         tools/call get_fresh_context  FRESH
+   1761.4 ms  mcp           HTTP GET
+   1765.6 ms  api             http get /api/v1/workspaces/{workspaceId}/artifacts/{id}
+   1767.8 ms  api               contextfence.artifact.read  intake-answer  FRESH
+   1791.1 ms  agent     MCP send tools/call get_fresh_context
+   1793.8 ms  mcp         tools/call get_fresh_context  FRESH
+   1795.5 ms  mcp           HTTP GET
+   1800.3 ms  api             http get /api/v1/workspaces/{workspaceId}/artifacts/{id}
+   1801.8 ms  api               contextfence.artifact.read  return-answer  FRESH
+   1827.8 ms  agent     contextfence.agent.prepare
+   1829.2 ms  agent     MCP send tools/call revalidate_context
+   1831.3 ms  mcp         tools/call revalidate_context  VALID
+   1833.3 ms  mcp           HTTP POST
+   1839.3 ms  api             http post /api/v1/workspaces/{workspaceId}/context/revalidate
+   1845.4 ms  api               contextfence.context.revalidate  VALID
+
+trace ba43ce92
+    511.6 ms  agent   demo.editor
+    512.4 ms  agent     HTTP PATCH
+    516.4 ms  api         http patch /api/v1/workspaces/{workspaceId}/sources/{id}
+    542.4 ms  api           contextfence.source.update  intake-hours  v2
+
+trace 72da3843
+   1109.5 ms  worker  contextfence.dispatch  intake-hours  v2
+                       ^ caused by contextfence.source.update in trace ba43ce92
+
+trace 0f2ab409
+   1332.1 ms  worker  contextfence.job.attempt  hours  PUBLISHED
+                       ^ caused by contextfence.dispatch in trace 72da3843
+   1368.0 ms  worker    contextfence.processor.run
+   1369.1 ms  worker    contextfence.artifact.publish  PUBLISHED
+
+trace 4bbcdd1b
+   1442.4 ms  worker  contextfence.job.attempt  policy-summary  PUBLISHED
+                       ^ caused by contextfence.dispatch in trace 72da3843
+   1466.1 ms  worker    contextfence.processor.run
+   1467.3 ms  worker    contextfence.artifact.publish  PUBLISHED
+
+trace 1c2e6429
+   1444.6 ms  worker  contextfence.job.attempt  intake-answer  WAITING DEPENDENCY_STALE
+                       ^ caused by contextfence.dispatch in trace 72da3843
+
+trace 3a2093a1
+   1524.9 ms  worker  contextfence.job.attempt  intake-answer  PUBLISHED
+                       ^ caused by contextfence.dispatch in trace 72da3843
+   1544.2 ms  worker    contextfence.processor.run
+   1545.6 ms  worker    contextfence.artifact.publish  PUBLISHED

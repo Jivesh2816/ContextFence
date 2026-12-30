@@ -1,0 +1,488 @@
+{
+  "workspace": {
+    "id": "6edd884e-7c4e-464c-a8f3-8b95a95ad281",
+    "slug": "agent-demo-1a2c9432ca8",
+    "sources": {
+      "intake-hours": "2706304d-ceb0-4e24-a079-c32544a709bc",
+      "eligibility": "c81a5886-0ee9-4c9a-b13a-e08081d0b2be",
+      "return-policy": "4add964b-a36c-44fc-bbf1-037492ab2311"
+    },
+    "artifacts": {
+      "hours": "fd20e00c-87fc-4f60-9a4d-5547fc6764cc",
+      "policy-summary": "beae4d4d-9feb-4a7d-9edc-0b75c2f03cdf",
+      "intake-answer": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+      "return-answer": "536028f0-1be3-424d-a28d-7b71c1bcf173"
+    }
+  },
+  "tools": [
+    "check_context_version",
+    "get_data_provenance",
+    "get_fresh_context",
+    "revalidate_context"
+  ],
+  "runs": [
+    {
+      "scenario": "source changes",
+      "status": "ANSWERED",
+      "reason": null,
+      "prepared": 2,
+      "discarded": [
+        "SOURCE_VERSION_CHANGED"
+      ],
+      "handles": [
+        {
+          "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+          "revisionId": "f745f3f9-5fb0-446e-b1a5-d6fe10083741"
+        },
+        {
+          "artifactId": "536028f0-1be3-424d-a28d-7b71c1bcf173",
+          "revisionId": "a808d996-f04b-4641-8caa-0b3eb9a3cbd6"
+        }
+      ],
+      "trace_id": "6733bd0a73d45b709495587dbd552305",
+      "answer": "Thanks for asking! Open 9 AM to 5 PM, Monday to Friday. Referrals need a completed form. Birch Store (fictional) accepts returns within 30 days."
+    },
+    {
+      "scenario": "database stops",
+      "status": "ABSTAINED",
+      "reason": "VALIDATION_UNAVAILABLE",
+      "prepared": 1,
+      "discarded": [
+        "VALIDATION_UNAVAILABLE"
+      ],
+      "handles": [],
+      "trace_id": "dae9e2211ba8a2216ced3ece6080c8c2",
+      "answer": null
+    },
+    {
+      "scenario": "recovered",
+      "status": "ANSWERED",
+      "reason": null,
+      "prepared": 1,
+      "discarded": [],
+      "handles": [
+        {
+          "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+          "revisionId": "f745f3f9-5fb0-446e-b1a5-d6fe10083741"
+        },
+        {
+          "artifactId": "536028f0-1be3-424d-a28d-7b71c1bcf173",
+          "revisionId": "a808d996-f04b-4641-8caa-0b3eb9a3cbd6"
+        }
+      ],
+      "trace_id": "443ec1e370a26185986ba441ecf1df86",
+      "answer": "Thanks for asking! Open 9 AM to 5 PM, Monday to Friday. Referrals need a completed form. Birch Store (fictional) accepts returns within 30 days."
+    }
+  ],
+  "mcpTranscript": [
+    {
+      "tool": "get_fresh_context",
+      "arguments": {
+        "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba"
+      },
+      "result": {
+        "status": "FRESH",
+        "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+        "handle": {
+          "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+          "revisionId": "fd863bcb-1469-4d04-949c-1ca6a26f9c43"
+        },
+        "sourceVersions": [
+          {
+            "slug": "eligibility",
+            "version": 1
+          },
+          {
+            "slug": "intake-hours",
+            "version": 1
+          }
+        ]
+      },
+      "payloadReceived": true,
+      "ms": 445.39
+    },
+    {
+      "tool": "get_fresh_context",
+      "arguments": {
+        "artifactId": "536028f0-1be3-424d-a28d-7b71c1bcf173"
+      },
+      "result": {
+        "status": "FRESH",
+        "artifactId": "536028f0-1be3-424d-a28d-7b71c1bcf173",
+        "handle": {
+          "artifactId": "536028f0-1be3-424d-a28d-7b71c1bcf173",
+          "revisionId": "a808d996-f04b-4641-8caa-0b3eb9a3cbd6"
+        },
+        "sourceVersions": [
+          {
+            "slug": "return-policy",
+            "version": 1
+          }
+        ]
+      },
+      "payloadReceived": true,
+      "ms": 36.37
+    },
+    {
+      "tool": "revalidate_context",
+      "arguments": {
+        "contexts": [
+          {
+            "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+            "revisionId": "fd863bcb-1469-4d04-949c-1ca6a26f9c43"
+          },
+          {
+            "artifactId": "536028f0-1be3-424d-a28d-7b71c1bcf173",
+            "revisionId": "a808d996-f04b-4641-8caa-0b3eb9a3cbd6"
+          }
+        ]
+      },
+      "result": {
+        "status": "STALE",
+        "reason": "SOURCE_VERSION_CHANGED",
+        "invalid": [
+          {
+            "handle": {
+              "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+              "revisionId": "fd863bcb-1469-4d04-949c-1ca6a26f9c43"
+            },
+            "reason": "SOURCE_VERSION_CHANGED"
+          }
+        ]
+      },
+      "payloadReceived": false,
+      "ms": 132.79
+    },
+    {
+      "tool": "get_fresh_context",
+      "arguments": {
+        "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba"
+      },
+      "result": {
+        "status": "STALE",
+        "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+        "reason": "SOURCE_VERSION_CHANGED",
+        "rebuilding": true,
+        "mismatches": [
+          {
+            "slug": "intake-hours",
+            "pinned": 1,
+            "current": 2
+          }
+        ]
+      },
+      "payloadReceived": false,
+      "ms": 46.04
+    },
+    {
+      "tool": "get_data_provenance",
+      "arguments": {
+        "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba"
+      },
+      "result": {
+        "status": "STALE",
+        "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+        "revisionId": "fd863bcb-1469-4d04-949c-1ca6a26f9c43",
+        "sources": [
+          {
+            "slug": "eligibility",
+            "pinned": 1,
+            "current": 1
+          },
+          {
+            "slug": "intake-hours",
+            "pinned": 1,
+            "current": 2
+          }
+        ]
+      },
+      "payloadReceived": false,
+      "ms": 98.66
+    },
+    {
+      "tool": "get_fresh_context",
+      "arguments": {
+        "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba"
+      },
+      "result": {
+        "status": "STALE",
+        "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+        "reason": "SOURCE_VERSION_CHANGED",
+        "rebuilding": true,
+        "mismatches": [
+          {
+            "slug": "intake-hours",
+            "pinned": 1,
+            "current": 2
+          }
+        ]
+      },
+      "payloadReceived": false,
+      "ms": 33.62
+    },
+    {
+      "tool": "get_fresh_context",
+      "arguments": {
+        "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba"
+      },
+      "result": {
+        "status": "STALE",
+        "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+        "reason": "SOURCE_VERSION_CHANGED",
+        "rebuilding": true,
+        "mismatches": [
+          {
+            "slug": "intake-hours",
+            "pinned": 1,
+            "current": 2
+          }
+        ]
+      },
+      "payloadReceived": false,
+      "ms": 31.55
+    },
+    {
+      "tool": "get_fresh_context",
+      "arguments": {
+        "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba"
+      },
+      "result": {
+        "status": "STALE",
+        "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+        "reason": "SOURCE_VERSION_CHANGED",
+        "rebuilding": true,
+        "mismatches": [
+          {
+            "slug": "intake-hours",
+            "pinned": 1,
+            "current": 2
+          }
+        ]
+      },
+      "payloadReceived": false,
+      "ms": 47.4
+    },
+    {
+      "tool": "get_fresh_context",
+      "arguments": {
+        "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba"
+      },
+      "result": {
+        "status": "FRESH",
+        "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+        "handle": {
+          "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+          "revisionId": "f745f3f9-5fb0-446e-b1a5-d6fe10083741"
+        },
+        "sourceVersions": [
+          {
+            "slug": "eligibility",
+            "version": 1
+          },
+          {
+            "slug": "intake-hours",
+            "version": 2
+          }
+        ]
+      },
+      "payloadReceived": true,
+      "ms": 34.5
+    },
+    {
+      "tool": "get_fresh_context",
+      "arguments": {
+        "artifactId": "536028f0-1be3-424d-a28d-7b71c1bcf173"
+      },
+      "result": {
+        "status": "FRESH",
+        "artifactId": "536028f0-1be3-424d-a28d-7b71c1bcf173",
+        "handle": {
+          "artifactId": "536028f0-1be3-424d-a28d-7b71c1bcf173",
+          "revisionId": "a808d996-f04b-4641-8caa-0b3eb9a3cbd6"
+        },
+        "sourceVersions": [
+          {
+            "slug": "return-policy",
+            "version": 1
+          }
+        ]
+      },
+      "payloadReceived": true,
+      "ms": 37.57
+    },
+    {
+      "tool": "revalidate_context",
+      "arguments": {
+        "contexts": [
+          {
+            "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+            "revisionId": "f745f3f9-5fb0-446e-b1a5-d6fe10083741"
+          },
+          {
+            "artifactId": "536028f0-1be3-424d-a28d-7b71c1bcf173",
+            "revisionId": "a808d996-f04b-4641-8caa-0b3eb9a3cbd6"
+          }
+        ]
+      },
+      "result": {
+        "status": "VALID",
+        "checked": 2,
+        "validatedAt": "2026-12-30T23:22:42.858203Z"
+      },
+      "payloadReceived": false,
+      "ms": 38.45
+    },
+    {
+      "tool": "get_fresh_context",
+      "arguments": {
+        "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba"
+      },
+      "result": {
+        "status": "FRESH",
+        "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+        "handle": {
+          "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+          "revisionId": "f745f3f9-5fb0-446e-b1a5-d6fe10083741"
+        },
+        "sourceVersions": [
+          {
+            "slug": "eligibility",
+            "version": 1
+          },
+          {
+            "slug": "intake-hours",
+            "version": 2
+          }
+        ]
+      },
+      "payloadReceived": true,
+      "ms": 38.84
+    },
+    {
+      "tool": "get_fresh_context",
+      "arguments": {
+        "artifactId": "536028f0-1be3-424d-a28d-7b71c1bcf173"
+      },
+      "result": {
+        "status": "FRESH",
+        "artifactId": "536028f0-1be3-424d-a28d-7b71c1bcf173",
+        "handle": {
+          "artifactId": "536028f0-1be3-424d-a28d-7b71c1bcf173",
+          "revisionId": "a808d996-f04b-4641-8caa-0b3eb9a3cbd6"
+        },
+        "sourceVersions": [
+          {
+            "slug": "return-policy",
+            "version": 1
+          }
+        ]
+      },
+      "payloadReceived": true,
+      "ms": 38.21
+    },
+    {
+      "tool": "revalidate_context",
+      "arguments": {
+        "contexts": [
+          {
+            "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+            "revisionId": "f745f3f9-5fb0-446e-b1a5-d6fe10083741"
+          },
+          {
+            "artifactId": "536028f0-1be3-424d-a28d-7b71c1bcf173",
+            "revisionId": "a808d996-f04b-4641-8caa-0b3eb9a3cbd6"
+          }
+        ]
+      },
+      "result": {
+        "status": "UNAVAILABLE",
+        "reason": "VALIDATION_UNAVAILABLE"
+      },
+      "payloadReceived": false,
+      "ms": 2027.16
+    },
+    {
+      "tool": "get_fresh_context",
+      "arguments": {
+        "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba"
+      },
+      "result": {
+        "status": "UNAVAILABLE",
+        "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+        "reason": "VALIDATION_UNAVAILABLE"
+      },
+      "payloadReceived": false,
+      "ms": 2014.44
+    },
+    {
+      "tool": "get_fresh_context",
+      "arguments": {
+        "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba"
+      },
+      "result": {
+        "status": "FRESH",
+        "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+        "handle": {
+          "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+          "revisionId": "f745f3f9-5fb0-446e-b1a5-d6fe10083741"
+        },
+        "sourceVersions": [
+          {
+            "slug": "eligibility",
+            "version": 1
+          },
+          {
+            "slug": "intake-hours",
+            "version": 2
+          }
+        ]
+      },
+      "payloadReceived": true,
+      "ms": 42.04
+    },
+    {
+      "tool": "get_fresh_context",
+      "arguments": {
+        "artifactId": "536028f0-1be3-424d-a28d-7b71c1bcf173"
+      },
+      "result": {
+        "status": "FRESH",
+        "artifactId": "536028f0-1be3-424d-a28d-7b71c1bcf173",
+        "handle": {
+          "artifactId": "536028f0-1be3-424d-a28d-7b71c1bcf173",
+          "revisionId": "a808d996-f04b-4641-8caa-0b3eb9a3cbd6"
+        },
+        "sourceVersions": [
+          {
+            "slug": "return-policy",
+            "version": 1
+          }
+        ]
+      },
+      "payloadReceived": true,
+      "ms": 62.95
+    },
+    {
+      "tool": "revalidate_context",
+      "arguments": {
+        "contexts": [
+          {
+            "artifactId": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+            "revisionId": "f745f3f9-5fb0-446e-b1a5-d6fe10083741"
+          },
+          {
+            "artifactId": "536028f0-1be3-424d-a28d-7b71c1bcf173",
+            "revisionId": "a808d996-f04b-4641-8caa-0b3eb9a3cbd6"
+          }
+        ]
+      },
+      "result": {
+        "status": "VALID",
+        "checked": 2,
+        "validatedAt": "2026-12-30T23:23:01.793412Z"
+      },
+      "payloadReceived": false,
+      "ms": 22.52
+    }
+  ]
+}

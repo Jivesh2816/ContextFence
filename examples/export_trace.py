@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import sys
 import time
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import httpx
@@ -18,34 +19,43 @@ SERVICES = ["contextfence-agent", "contextfence-mcp", "contextfence-api", "conte
 KEEP = ("contextfence.", "http.response.status_code", "status", "error", "gen_ai.tool.name", "url.path", "uri")
 
 
-def fetch() -> dict[str, dict]:
-    traces: dict[str, dict] = {}
+def fetch() -> list[list[dict]]:
+    """All spans of the last hour, grouped by trace and ordered by start time."""
+    now = datetime.now(UTC)
+    traces: dict[str, dict[str, dict]] = {}
     for service in SERVICES:
-        query = {"service": service, "limit": 1500, "lookback": "1h"}
-        for found in httpx.get(f"{JAEGER}/api/traces", params=query, timeout=20).raise_for_status().json()["data"]:
-            traces[found["traceID"]] = found
-    return traces
+        query = {
+            "query.service_name": service,
+            "query.start_time_min": (now - timedelta(hours=1)).isoformat(),
+            "query.start_time_max": now.isoformat(),
+            "query.num_traces": 1500,
+        }
+        response = httpx.get(f"{JAEGER}/api/v3/traces", params=query, timeout=20).raise_for_status()
+        for resource in response.json()["result"].get("resourceSpans", []):
+            name = plain(resource["resource"]["attributes"])["service.name"]
+            for scope in resource["scopeSpans"]:
+                for span in scope["spans"]:
+                    traces.setdefault(span["traceId"], {})[span["spanId"]] = simplify(name, span)
+    return [sorted(spans.values(), key=lambda s: s["startUs"]) for spans in traces.values()]
 
 
-def simplify(trace: dict) -> list[dict]:
-    spans = []
-    for span in trace["spans"]:
-        parents = [r for r in span["references"] if r["refType"] == "CHILD_OF" and r["traceID"] == trace["traceID"]]
-        links = [r for r in span["references"] if r not in parents]
-        spans.append(
-            {
-                "traceId": trace["traceID"],
-                "spanId": span["spanID"],
-                "parentSpanId": parents[0]["spanID"] if parents else None,
-                "linksTo": [{"traceId": r["traceID"], "spanId": r["spanID"]} for r in links],
-                "service": trace["processes"][span["processID"]]["serviceName"],
-                "name": span["operationName"],
-                "startUs": span["startTime"],
-                "durationMs": round(span["duration"] / 1000, 2),
-                "attributes": {t["key"]: t["value"] for t in span["tags"] if t["key"].startswith(KEEP)},
-            }
-        )
-    return sorted(spans, key=lambda s: s["startUs"])
+def plain(attributes: list[dict]) -> dict:
+    return {a["key"]: next(iter(a["value"].values()), None) for a in attributes}
+
+
+def simplify(service: str, span: dict) -> dict:
+    start, end = int(span["startTimeUnixNano"]), int(span["endTimeUnixNano"])
+    return {
+        "traceId": span["traceId"],
+        "spanId": span["spanId"],
+        "parentSpanId": span.get("parentSpanId") or None,
+        "linksTo": [{"traceId": link["traceId"], "spanId": link["spanId"]} for link in span.get("links", [])],
+        "service": service,
+        "name": span["name"],
+        "startUs": start // 1000,
+        "durationMs": round((end - start) / 1e6, 2),
+        "attributes": {k: v for k, v in plain(span.get("attributes", [])).items() if k.startswith(KEEP)},
+    }
 
 
 def render(traces: list[list[dict]], names: dict[str, str]) -> str:
@@ -87,7 +97,7 @@ def main() -> None:
     workspace, first = report["workspace"], report["runs"][0]
     names = {id_: slug for group in ("sources", "artifacts") for slug, id_ in workspace[group].items()}
     time.sleep(2)  # the services export in batches
-    traces = [simplify(t) for t in fetch().values()]
+    traces = fetch()
     agent = next((t for t in traces if t[0]["traceId"] == first["trace_id"]), None)
     if agent is None:
         sys.exit("the agent's trace is not in Jaeger")

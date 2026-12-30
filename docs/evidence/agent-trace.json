@@ -1,0 +1,1126 @@
+[
+ [
+  {
+   "traceId": "a8470a1f2ac6565205edbbdae381f3df",
+   "spanId": "af8c29469348ac86",
+   "parentSpanId": null,
+   "linksTo": [
+    {
+     "traceId": "a1c80099331a21e88b005145f2b064e9",
+     "spanId": "e7a01af5aa7b49b4"
+    }
+   ],
+   "service": "contextfence-worker",
+   "name": "contextfence.job.attempt",
+   "startUs": 1798672961006513,
+   "durationMs": 606.43,
+   "attributes": {
+    "contextfence.artifact.id": "fd20e00c-87fc-4f60-9a4d-5547fc6764cc",
+    "contextfence.job.attempt": "1",
+    "contextfence.job.generation": "2",
+    "contextfence.job.id": "e89efe84-36cf-4616-9784-aee068483267",
+    "contextfence.outcome": "REJECTED",
+    "contextfence.reason": "STALE_INPUT"
+   }
+  },
+  {
+   "traceId": "a8470a1f2ac6565205edbbdae381f3df",
+   "spanId": "689a01bc434cceaf",
+   "parentSpanId": "af8c29469348ac86",
+   "linksTo": [],
+   "service": "contextfence-worker",
+   "name": "contextfence.processor.run",
+   "startUs": 1798672961589702,
+   "durationMs": 1.08,
+   "attributes": {
+    "contextfence.processor": "EXTRACT_FIELD"
+   }
+  },
+  {
+   "traceId": "a8470a1f2ac6565205edbbdae381f3df",
+   "spanId": "9b80405577abc0ad",
+   "parentSpanId": "af8c29469348ac86",
+   "linksTo": [],
+   "service": "contextfence-worker",
+   "name": "contextfence.artifact.publish",
+   "startUs": 1798672961590884,
+   "durationMs": 21.94,
+   "attributes": {
+    "contextfence.outcome": "REJECTED",
+    "contextfence.reason": "STALE_INPUT"
+   }
+  }
+ ],
+ [
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "a4d8cace104b54d0",
+   "parentSpanId": null,
+   "linksTo": [],
+   "service": "contextfence-agent",
+   "name": "contextfence.agent.run",
+   "startUs": 1798672961035863,
+   "durationMs": 1837.25,
+   "attributes": {
+    "contextfence.agent.discarded": "1",
+    "contextfence.agent.prepared": "2",
+    "contextfence.outcome": "ANSWERED"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "1ff02be56bd358f4",
+   "parentSpanId": "a4d8cace104b54d0",
+   "linksTo": [],
+   "service": "contextfence-agent",
+   "name": "MCP send tools/call get_fresh_context",
+   "startUs": 1798672961039413,
+   "durationMs": 181.33,
+   "attributes": {}
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "dc44c79583023d93",
+   "parentSpanId": "1ff02be56bd358f4",
+   "linksTo": [],
+   "service": "contextfence-mcp",
+   "name": "tools/call get_fresh_context",
+   "startUs": 1798672961042157,
+   "durationMs": 176.54,
+   "attributes": {
+    "contextfence.outcome": "FRESH",
+    "gen_ai.tool.name": "get_fresh_context"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "e8f8a89289c91e55",
+   "parentSpanId": "dc44c79583023d93",
+   "linksTo": [],
+   "service": "contextfence-mcp",
+   "name": "HTTP GET",
+   "startUs": 1798672961046314,
+   "durationMs": 164.54,
+   "attributes": {
+    "http.response.status_code": "200",
+    "url.path": "/api/v1/workspaces/6edd884e-7c4e-464c-a8f3-8b95a95ad281/artifacts/379afd4b-c42b-44cb-8b3b-34ff8c0f92ba"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "94c275d10283918c",
+   "parentSpanId": "e8f8a89289c91e55",
+   "linksTo": [],
+   "service": "contextfence-api",
+   "name": "http get /api/v1/workspaces/{workspaceId}/artifacts/{id}",
+   "startUs": 1798672961052805,
+   "durationMs": 156.82,
+   "attributes": {
+    "status": "200",
+    "uri": "/api/v1/workspaces/{workspaceId}/artifacts/{id}"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "8590c6a7fe2bdc4f",
+   "parentSpanId": "94c275d10283918c",
+   "linksTo": [],
+   "service": "contextfence-api",
+   "name": "contextfence.artifact.read",
+   "startUs": 1798672961054566,
+   "durationMs": 148.38,
+   "attributes": {
+    "contextfence.artifact.id": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+    "contextfence.cache.hit": false,
+    "contextfence.outcome": "FRESH",
+    "contextfence.revision.id": "fd863bcb-1469-4d04-949c-1ca6a26f9c43"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "b3018f24a6b76dc1",
+   "parentSpanId": "a4d8cace104b54d0",
+   "linksTo": [],
+   "service": "contextfence-agent",
+   "name": "MCP send tools/call get_fresh_context",
+   "startUs": 1798672961482816,
+   "durationMs": 33.88,
+   "attributes": {}
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "576e0a5436c282a7",
+   "parentSpanId": "b3018f24a6b76dc1",
+   "linksTo": [],
+   "service": "contextfence-mcp",
+   "name": "tools/call get_fresh_context",
+   "startUs": 1798672961485000,
+   "durationMs": 29.78,
+   "attributes": {
+    "contextfence.outcome": "FRESH",
+    "gen_ai.tool.name": "get_fresh_context"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "91d54e62316bfaf5",
+   "parentSpanId": "576e0a5436c282a7",
+   "linksTo": [],
+   "service": "contextfence-mcp",
+   "name": "HTTP GET",
+   "startUs": 1798672961486626,
+   "durationMs": 26.15,
+   "attributes": {
+    "http.response.status_code": "200",
+    "url.path": "/api/v1/workspaces/6edd884e-7c4e-464c-a8f3-8b95a95ad281/artifacts/536028f0-1be3-424d-a28d-7b71c1bcf173"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "1fbd380efd5b8713",
+   "parentSpanId": "91d54e62316bfaf5",
+   "linksTo": [],
+   "service": "contextfence-api",
+   "name": "http get /api/v1/workspaces/{workspaceId}/artifacts/{id}",
+   "startUs": 1798672961490563,
+   "durationMs": 21.14,
+   "attributes": {
+    "status": "200",
+    "uri": "/api/v1/workspaces/{workspaceId}/artifacts/{id}"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "0022b831a63c3a58",
+   "parentSpanId": "1fbd380efd5b8713",
+   "linksTo": [],
+   "service": "contextfence-api",
+   "name": "contextfence.artifact.read",
+   "startUs": 1798672961493670,
+   "durationMs": 14.71,
+   "attributes": {
+    "contextfence.artifact.id": "536028f0-1be3-424d-a28d-7b71c1bcf173",
+    "contextfence.cache.hit": true,
+    "contextfence.outcome": "FRESH",
+    "contextfence.revision.id": "a808d996-f04b-4641-8caa-0b3eb9a3cbd6"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "ce3183f97ef2a80a",
+   "parentSpanId": "a4d8cace104b54d0",
+   "linksTo": [],
+   "service": "contextfence-agent",
+   "name": "contextfence.agent.prepare",
+   "startUs": 1798672961517918,
+   "durationMs": 0.03,
+   "attributes": {}
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "ad9d580a2c7ab758",
+   "parentSpanId": "a4d8cace104b54d0",
+   "linksTo": [],
+   "service": "contextfence-agent",
+   "name": "MCP send tools/call revalidate_context",
+   "startUs": 1798672961596954,
+   "durationMs": 112.41,
+   "attributes": {}
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "af283fe9f9abff11",
+   "parentSpanId": "ad9d580a2c7ab758",
+   "linksTo": [],
+   "service": "contextfence-mcp",
+   "name": "tools/call revalidate_context",
+   "startUs": 1798672961599383,
+   "durationMs": 107.21,
+   "attributes": {
+    "contextfence.outcome": "STALE",
+    "contextfence.reason": "SOURCE_VERSION_CHANGED",
+    "gen_ai.tool.name": "revalidate_context"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "ecaf7f37f2a1bc24",
+   "parentSpanId": "af283fe9f9abff11",
+   "linksTo": [],
+   "service": "contextfence-mcp",
+   "name": "HTTP POST",
+   "startUs": 1798672961601243,
+   "durationMs": 102.3,
+   "attributes": {
+    "http.response.status_code": "409",
+    "url.path": "/api/v1/workspaces/6edd884e-7c4e-464c-a8f3-8b95a95ad281/context/revalidate"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "d21be9648dd5b402",
+   "parentSpanId": "ecaf7f37f2a1bc24",
+   "linksTo": [],
+   "service": "contextfence-api",
+   "name": "http post /api/v1/workspaces/{workspaceId}/context/revalidate",
+   "startUs": 1798672961605885,
+   "durationMs": 97.2,
+   "attributes": {
+    "status": "409",
+    "uri": "/api/v1/workspaces/{workspaceId}/context/revalidate"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "cee18bf9d402bfa9",
+   "parentSpanId": "d21be9648dd5b402",
+   "linksTo": [],
+   "service": "contextfence-api",
+   "name": "contextfence.context.revalidate",
+   "startUs": 1798672961665725,
+   "durationMs": 21.88,
+   "attributes": {
+    "contextfence.context.invalid": "1",
+    "contextfence.context.size": "2",
+    "contextfence.outcome": "STALE",
+    "contextfence.reason": "SOURCE_VERSION_CHANGED"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "9f1c4c5b411354bb",
+   "parentSpanId": "a4d8cace104b54d0",
+   "linksTo": [],
+   "service": "contextfence-agent",
+   "name": "HTTP GET",
+   "startUs": 1798672961729593,
+   "durationMs": 57.18,
+   "attributes": {
+    "http.response.status_code": "200",
+    "url.path": "/api/v1/workspaces/6edd884e-7c4e-464c-a8f3-8b95a95ad281/events"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "d93995821269e976",
+   "parentSpanId": "9f1c4c5b411354bb",
+   "linksTo": [],
+   "service": "contextfence-api",
+   "name": "http get /api/v1/workspaces/{workspaceId}/events",
+   "startUs": 1798672961734552,
+   "durationMs": 48.07,
+   "attributes": {
+    "status": "200",
+    "uri": "/api/v1/workspaces/{workspaceId}/events"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "8bacb2ab89a71030",
+   "parentSpanId": "a4d8cace104b54d0",
+   "linksTo": [],
+   "service": "contextfence-agent",
+   "name": "MCP send tools/call get_fresh_context",
+   "startUs": 1798672961790657,
+   "durationMs": 42.31,
+   "attributes": {}
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "8f074189266c2e95",
+   "parentSpanId": "8bacb2ab89a71030",
+   "linksTo": [],
+   "service": "contextfence-mcp",
+   "name": "tools/call get_fresh_context",
+   "startUs": 1798672961793144,
+   "durationMs": 37.47,
+   "attributes": {
+    "contextfence.outcome": "STALE",
+    "contextfence.reason": "SOURCE_VERSION_CHANGED",
+    "gen_ai.tool.name": "get_fresh_context"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "4ec55ec06741c2b7",
+   "parentSpanId": "8f074189266c2e95",
+   "linksTo": [],
+   "service": "contextfence-mcp",
+   "name": "HTTP GET",
+   "startUs": 1798672961794854,
+   "durationMs": 33.12,
+   "attributes": {
+    "http.response.status_code": "409",
+    "url.path": "/api/v1/workspaces/6edd884e-7c4e-464c-a8f3-8b95a95ad281/artifacts/379afd4b-c42b-44cb-8b3b-34ff8c0f92ba"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "7f2f8fc1bd3b62e8",
+   "parentSpanId": "4ec55ec06741c2b7",
+   "linksTo": [],
+   "service": "contextfence-api",
+   "name": "http get /api/v1/workspaces/{workspaceId}/artifacts/{id}",
+   "startUs": 1798672961799894,
+   "durationMs": 27.59,
+   "attributes": {
+    "status": "409",
+    "uri": "/api/v1/workspaces/{workspaceId}/artifacts/{id}"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "eaea38d3c2bbd057",
+   "parentSpanId": "7f2f8fc1bd3b62e8",
+   "linksTo": [],
+   "service": "contextfence-api",
+   "name": "contextfence.artifact.read",
+   "startUs": 1798672961802674,
+   "durationMs": 15.26,
+   "attributes": {
+    "contextfence.artifact.id": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+    "contextfence.cache.hit": true,
+    "contextfence.outcome": "STALE",
+    "contextfence.reason": "SOURCE_VERSION_CHANGED"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "c327db4b5bbb328c",
+   "parentSpanId": "a4d8cace104b54d0",
+   "linksTo": [],
+   "service": "contextfence-agent",
+   "name": "MCP send tools/call get_data_provenance",
+   "startUs": 1798672961836890,
+   "durationMs": 79.2,
+   "attributes": {}
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "51918fddc2b12dc2",
+   "parentSpanId": "c327db4b5bbb328c",
+   "linksTo": [],
+   "service": "contextfence-mcp",
+   "name": "tools/call get_data_provenance",
+   "startUs": 1798672961839565,
+   "durationMs": 74.47,
+   "attributes": {
+    "contextfence.outcome": "STALE",
+    "gen_ai.tool.name": "get_data_provenance"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "dbc4867c0b7a58d0",
+   "parentSpanId": "51918fddc2b12dc2",
+   "linksTo": [],
+   "service": "contextfence-mcp",
+   "name": "HTTP GET",
+   "startUs": 1798672961841210,
+   "durationMs": 70.84,
+   "attributes": {
+    "http.response.status_code": "200",
+    "url.path": "/api/v1/workspaces/6edd884e-7c4e-464c-a8f3-8b95a95ad281/artifacts/379afd4b-c42b-44cb-8b3b-34ff8c0f92ba/lineage"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "0714b22942fcc16b",
+   "parentSpanId": "dbc4867c0b7a58d0",
+   "linksTo": [],
+   "service": "contextfence-api",
+   "name": "http get /api/v1/workspaces/{workspaceId}/artifacts/{id}/lineage",
+   "startUs": 1798672961845447,
+   "durationMs": 64.08,
+   "attributes": {
+    "status": "200",
+    "uri": "/api/v1/workspaces/{workspaceId}/artifacts/{id}/lineage"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "1ef7aea14b418557",
+   "parentSpanId": "a4d8cace104b54d0",
+   "linksTo": [],
+   "service": "contextfence-agent",
+   "name": "MCP send tools/call get_fresh_context",
+   "startUs": 1798672961948176,
+   "durationMs": 30.37,
+   "attributes": {}
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "a35b76bc3248e3e9",
+   "parentSpanId": "1ef7aea14b418557",
+   "linksTo": [],
+   "service": "contextfence-mcp",
+   "name": "tools/call get_fresh_context",
+   "startUs": 1798672961951862,
+   "durationMs": 23.76,
+   "attributes": {
+    "contextfence.outcome": "STALE",
+    "contextfence.reason": "SOURCE_VERSION_CHANGED",
+    "gen_ai.tool.name": "get_fresh_context"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "f73731c9f4566481",
+   "parentSpanId": "a35b76bc3248e3e9",
+   "linksTo": [],
+   "service": "contextfence-mcp",
+   "name": "HTTP GET",
+   "startUs": 1798672961953565,
+   "durationMs": 19.67,
+   "attributes": {
+    "http.response.status_code": "409",
+    "url.path": "/api/v1/workspaces/6edd884e-7c4e-464c-a8f3-8b95a95ad281/artifacts/379afd4b-c42b-44cb-8b3b-34ff8c0f92ba"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "4a5f36b84a2a1d02",
+   "parentSpanId": "f73731c9f4566481",
+   "linksTo": [],
+   "service": "contextfence-api",
+   "name": "http get /api/v1/workspaces/{workspaceId}/artifacts/{id}",
+   "startUs": 1798672961957494,
+   "durationMs": 15.05,
+   "attributes": {
+    "status": "409",
+    "uri": "/api/v1/workspaces/{workspaceId}/artifacts/{id}"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "c23bd5f5d3b76044",
+   "parentSpanId": "4a5f36b84a2a1d02",
+   "linksTo": [],
+   "service": "contextfence-api",
+   "name": "contextfence.artifact.read",
+   "startUs": 1798672961959441,
+   "durationMs": 9.95,
+   "attributes": {
+    "contextfence.artifact.id": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+    "contextfence.cache.hit": true,
+    "contextfence.outcome": "STALE",
+    "contextfence.reason": "SOURCE_VERSION_CHANGED"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "72104c6798b9ff67",
+   "parentSpanId": "a4d8cace104b54d0",
+   "linksTo": [],
+   "service": "contextfence-agent",
+   "name": "MCP send tools/call get_fresh_context",
+   "startUs": 1798672962082227,
+   "durationMs": 29.01,
+   "attributes": {}
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "5a78f7e5ce1d080b",
+   "parentSpanId": "72104c6798b9ff67",
+   "linksTo": [],
+   "service": "contextfence-mcp",
+   "name": "tools/call get_fresh_context",
+   "startUs": 1798672962084197,
+   "durationMs": 23.68,
+   "attributes": {
+    "contextfence.outcome": "STALE",
+    "contextfence.reason": "SOURCE_VERSION_CHANGED",
+    "gen_ai.tool.name": "get_fresh_context"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "3e6e63972adb9b2f",
+   "parentSpanId": "5a78f7e5ce1d080b",
+   "linksTo": [],
+   "service": "contextfence-mcp",
+   "name": "HTTP GET",
+   "startUs": 1798672962085797,
+   "durationMs": 19.37,
+   "attributes": {
+    "http.response.status_code": "409",
+    "url.path": "/api/v1/workspaces/6edd884e-7c4e-464c-a8f3-8b95a95ad281/artifacts/379afd4b-c42b-44cb-8b3b-34ff8c0f92ba"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "62eb4d7d28ffaf62",
+   "parentSpanId": "3e6e63972adb9b2f",
+   "linksTo": [],
+   "service": "contextfence-api",
+   "name": "http get /api/v1/workspaces/{workspaceId}/artifacts/{id}",
+   "startUs": 1798672962089707,
+   "durationMs": 15.4,
+   "attributes": {
+    "status": "409",
+    "uri": "/api/v1/workspaces/{workspaceId}/artifacts/{id}"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "806ada9e3e6ee6ae",
+   "parentSpanId": "62eb4d7d28ffaf62",
+   "linksTo": [],
+   "service": "contextfence-api",
+   "name": "contextfence.artifact.read",
+   "startUs": 1798672962091421,
+   "durationMs": 9.61,
+   "attributes": {
+    "contextfence.artifact.id": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+    "contextfence.cache.hit": true,
+    "contextfence.outcome": "STALE",
+    "contextfence.reason": "SOURCE_VERSION_CHANGED"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "b49e60b28b515300",
+   "parentSpanId": "a4d8cace104b54d0",
+   "linksTo": [],
+   "service": "contextfence-agent",
+   "name": "MCP send tools/call get_fresh_context",
+   "startUs": 1798672962314874,
+   "durationMs": 44.35,
+   "attributes": {}
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "066721ce7ffbc589",
+   "parentSpanId": "b49e60b28b515300",
+   "linksTo": [],
+   "service": "contextfence-mcp",
+   "name": "tools/call get_fresh_context",
+   "startUs": 1798672962317543,
+   "durationMs": 39.08,
+   "attributes": {
+    "contextfence.outcome": "STALE",
+    "contextfence.reason": "SOURCE_VERSION_CHANGED",
+    "gen_ai.tool.name": "get_fresh_context"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "55b16603929962d5",
+   "parentSpanId": "066721ce7ffbc589",
+   "linksTo": [],
+   "service": "contextfence-mcp",
+   "name": "HTTP GET",
+   "startUs": 1798672962319688,
+   "durationMs": 34.33,
+   "attributes": {
+    "http.response.status_code": "409",
+    "url.path": "/api/v1/workspaces/6edd884e-7c4e-464c-a8f3-8b95a95ad281/artifacts/379afd4b-c42b-44cb-8b3b-34ff8c0f92ba"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "163959b1c5968687",
+   "parentSpanId": "55b16603929962d5",
+   "linksTo": [],
+   "service": "contextfence-api",
+   "name": "http get /api/v1/workspaces/{workspaceId}/artifacts/{id}",
+   "startUs": 1798672962325104,
+   "durationMs": 28.59,
+   "attributes": {
+    "status": "409",
+    "uri": "/api/v1/workspaces/{workspaceId}/artifacts/{id}"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "e1b123e4f80fe455",
+   "parentSpanId": "163959b1c5968687",
+   "linksTo": [],
+   "service": "contextfence-api",
+   "name": "contextfence.artifact.read",
+   "startUs": 1798672962329452,
+   "durationMs": 12.23,
+   "attributes": {
+    "contextfence.artifact.id": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+    "contextfence.cache.hit": true,
+    "contextfence.outcome": "STALE",
+    "contextfence.reason": "SOURCE_VERSION_CHANGED"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "e87ae4b78a7371b7",
+   "parentSpanId": "a4d8cace104b54d0",
+   "linksTo": [],
+   "service": "contextfence-agent",
+   "name": "MCP send tools/call get_fresh_context",
+   "startUs": 1798672962763196,
+   "durationMs": 31.19,
+   "attributes": {}
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "cef80732c63c1929",
+   "parentSpanId": "e87ae4b78a7371b7",
+   "linksTo": [],
+   "service": "contextfence-mcp",
+   "name": "tools/call get_fresh_context",
+   "startUs": 1798672962765762,
+   "durationMs": 25.41,
+   "attributes": {
+    "contextfence.outcome": "FRESH",
+    "gen_ai.tool.name": "get_fresh_context"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "cf155be7a68831fd",
+   "parentSpanId": "cef80732c63c1929",
+   "linksTo": [],
+   "service": "contextfence-mcp",
+   "name": "HTTP GET",
+   "startUs": 1798672962767876,
+   "durationMs": 19.98,
+   "attributes": {
+    "http.response.status_code": "200",
+    "url.path": "/api/v1/workspaces/6edd884e-7c4e-464c-a8f3-8b95a95ad281/artifacts/379afd4b-c42b-44cb-8b3b-34ff8c0f92ba"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "bfda4594005093c8",
+   "parentSpanId": "cf155be7a68831fd",
+   "linksTo": [],
+   "service": "contextfence-api",
+   "name": "http get /api/v1/workspaces/{workspaceId}/artifacts/{id}",
+   "startUs": 1798672962772076,
+   "durationMs": 15.69,
+   "attributes": {
+    "status": "200",
+    "uri": "/api/v1/workspaces/{workspaceId}/artifacts/{id}"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "bbe5cedb1cdef0a6",
+   "parentSpanId": "bfda4594005093c8",
+   "linksTo": [],
+   "service": "contextfence-api",
+   "name": "contextfence.artifact.read",
+   "startUs": 1798672962774288,
+   "durationMs": 9.35,
+   "attributes": {
+    "contextfence.artifact.id": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+    "contextfence.cache.hit": true,
+    "contextfence.outcome": "FRESH",
+    "contextfence.revision.id": "f745f3f9-5fb0-446e-b1a5-d6fe10083741"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "271964b93cc8f2ea",
+   "parentSpanId": "a4d8cace104b54d0",
+   "linksTo": [],
+   "service": "contextfence-agent",
+   "name": "MCP send tools/call get_fresh_context",
+   "startUs": 1798672962797629,
+   "durationMs": 34.62,
+   "attributes": {}
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "e251caf1a13b79b1",
+   "parentSpanId": "271964b93cc8f2ea",
+   "linksTo": [],
+   "service": "contextfence-mcp",
+   "name": "tools/call get_fresh_context",
+   "startUs": 1798672962800318,
+   "durationMs": 29.04,
+   "attributes": {
+    "contextfence.outcome": "FRESH",
+    "gen_ai.tool.name": "get_fresh_context"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "59c90420cefb0ea1",
+   "parentSpanId": "e251caf1a13b79b1",
+   "linksTo": [],
+   "service": "contextfence-mcp",
+   "name": "HTTP GET",
+   "startUs": 1798672962802016,
+   "durationMs": 24.17,
+   "attributes": {
+    "http.response.status_code": "200",
+    "url.path": "/api/v1/workspaces/6edd884e-7c4e-464c-a8f3-8b95a95ad281/artifacts/536028f0-1be3-424d-a28d-7b71c1bcf173"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "73af84280dc86cc9",
+   "parentSpanId": "59c90420cefb0ea1",
+   "linksTo": [],
+   "service": "contextfence-api",
+   "name": "http get /api/v1/workspaces/{workspaceId}/artifacts/{id}",
+   "startUs": 1798672962806772,
+   "durationMs": 19.11,
+   "attributes": {
+    "status": "200",
+    "uri": "/api/v1/workspaces/{workspaceId}/artifacts/{id}"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "afb18579a5f0438c",
+   "parentSpanId": "73af84280dc86cc9",
+   "linksTo": [],
+   "service": "contextfence-api",
+   "name": "contextfence.artifact.read",
+   "startUs": 1798672962808339,
+   "durationMs": 9.27,
+   "attributes": {
+    "contextfence.artifact.id": "536028f0-1be3-424d-a28d-7b71c1bcf173",
+    "contextfence.cache.hit": true,
+    "contextfence.outcome": "FRESH",
+    "contextfence.revision.id": "a808d996-f04b-4641-8caa-0b3eb9a3cbd6"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "81c879e5b9e4e170",
+   "parentSpanId": "a4d8cace104b54d0",
+   "linksTo": [],
+   "service": "contextfence-agent",
+   "name": "contextfence.agent.prepare",
+   "startUs": 1798672962834275,
+   "durationMs": 0.07,
+   "attributes": {}
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "5b2170559653b381",
+   "parentSpanId": "a4d8cace104b54d0",
+   "linksTo": [],
+   "service": "contextfence-agent",
+   "name": "MCP send tools/call revalidate_context",
+   "startUs": 1798672962835689,
+   "durationMs": 36.17,
+   "attributes": {}
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "965f18915d86253b",
+   "parentSpanId": "5b2170559653b381",
+   "linksTo": [],
+   "service": "contextfence-mcp",
+   "name": "tools/call revalidate_context",
+   "startUs": 1798672962837834,
+   "durationMs": 31.74,
+   "attributes": {
+    "contextfence.outcome": "VALID",
+    "gen_ai.tool.name": "revalidate_context"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "b554362b45e43589",
+   "parentSpanId": "965f18915d86253b",
+   "linksTo": [],
+   "service": "contextfence-mcp",
+   "name": "HTTP POST",
+   "startUs": 1798672962839781,
+   "durationMs": 26.31,
+   "attributes": {
+    "http.response.status_code": "200",
+    "url.path": "/api/v1/workspaces/6edd884e-7c4e-464c-a8f3-8b95a95ad281/context/revalidate"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "0640a986304675d8",
+   "parentSpanId": "b554362b45e43589",
+   "linksTo": [],
+   "service": "contextfence-api",
+   "name": "http post /api/v1/workspaces/{workspaceId}/context/revalidate",
+   "startUs": 1798672962845805,
+   "durationMs": 20.47,
+   "attributes": {
+    "status": "200",
+    "uri": "/api/v1/workspaces/{workspaceId}/context/revalidate"
+   }
+  },
+  {
+   "traceId": "6733bd0a73d45b709495587dbd552305",
+   "spanId": "3c31c86413b036d2",
+   "parentSpanId": "0640a986304675d8",
+   "linksTo": [],
+   "service": "contextfence-api",
+   "name": "contextfence.context.revalidate",
+   "startUs": 1798672962851867,
+   "durationMs": 9.65,
+   "attributes": {
+    "contextfence.context.size": "2",
+    "contextfence.outcome": "VALID"
+   }
+  }
+ ],
+ [
+  {
+   "traceId": "ba43ce92c2d4e9e0a4d4f5a66352799b",
+   "spanId": "edbdbb4ee03f6224",
+   "parentSpanId": null,
+   "linksTo": [],
+   "service": "contextfence-agent",
+   "name": "demo.editor",
+   "startUs": 1798672961518125,
+   "durationMs": 63.8,
+   "attributes": {}
+  },
+  {
+   "traceId": "ba43ce92c2d4e9e0a4d4f5a66352799b",
+   "spanId": "351d7e742071325e",
+   "parentSpanId": "edbdbb4ee03f6224",
+   "linksTo": [],
+   "service": "contextfence-agent",
+   "name": "HTTP PATCH",
+   "startUs": 1798672961518944,
+   "durationMs": 62.33,
+   "attributes": {
+    "http.response.status_code": "200",
+    "url.path": "/api/v1/workspaces/6edd884e-7c4e-464c-a8f3-8b95a95ad281/sources/2706304d-ceb0-4e24-a079-c32544a709bc"
+   }
+  },
+  {
+   "traceId": "ba43ce92c2d4e9e0a4d4f5a66352799b",
+   "spanId": "ffcd505bc6bfc6b2",
+   "parentSpanId": "351d7e742071325e",
+   "linksTo": [],
+   "service": "contextfence-api",
+   "name": "http patch /api/v1/workspaces/{workspaceId}/sources/{id}",
+   "startUs": 1798672961522889,
+   "durationMs": 55.86,
+   "attributes": {
+    "status": "200",
+    "uri": "/api/v1/workspaces/{workspaceId}/sources/{id}"
+   }
+  },
+  {
+   "traceId": "ba43ce92c2d4e9e0a4d4f5a66352799b",
+   "spanId": "ae76ca267fe86c50",
+   "parentSpanId": "ffcd505bc6bfc6b2",
+   "linksTo": [],
+   "service": "contextfence-api",
+   "name": "contextfence.source.update",
+   "startUs": 1798672961548892,
+   "durationMs": 25.77,
+   "attributes": {
+    "contextfence.source.id": "2706304d-ceb0-4e24-a079-c32544a709bc",
+    "contextfence.source.version": "2"
+   }
+  }
+ ],
+ [
+  {
+   "traceId": "72da38430ca44cedaa99a2874d8fc978",
+   "spanId": "d260e6c5fb70f615",
+   "parentSpanId": null,
+   "linksTo": [
+    {
+     "traceId": "ba43ce92c2d4e9e0a4d4f5a66352799b",
+     "spanId": "ae76ca267fe86c50"
+    }
+   ],
+   "service": "contextfence-worker",
+   "name": "contextfence.dispatch",
+   "startUs": 1798672962116044,
+   "durationMs": 125.19,
+   "attributes": {
+    "contextfence.dispatch.affected": "3",
+    "contextfence.event.id": "69467212-4831-461c-993a-fcdd8b56b1e8",
+    "contextfence.source.id": "2706304d-ceb0-4e24-a079-c32544a709bc",
+    "contextfence.source.version": "2"
+   }
+  }
+ ],
+ [
+  {
+   "traceId": "0f2ab40921b4489aea605e6e3b90ca61",
+   "spanId": "bf9ecf3d4c04f60b",
+   "parentSpanId": null,
+   "linksTo": [
+    {
+     "traceId": "72da38430ca44cedaa99a2874d8fc978",
+     "spanId": "d260e6c5fb70f615"
+    }
+   ],
+   "service": "contextfence-worker",
+   "name": "contextfence.job.attempt",
+   "startUs": 1798672962338653,
+   "durationMs": 100.92,
+   "attributes": {
+    "contextfence.artifact.id": "fd20e00c-87fc-4f60-9a4d-5547fc6764cc",
+    "contextfence.job.attempt": "1",
+    "contextfence.job.generation": "3",
+    "contextfence.job.id": "98d2756f-e713-4b25-9dc2-7b8dab10d369",
+    "contextfence.outcome": "PUBLISHED",
+    "contextfence.reason": "NONE"
+   }
+  },
+  {
+   "traceId": "0f2ab40921b4489aea605e6e3b90ca61",
+   "spanId": "b0568b547f5d4a33",
+   "parentSpanId": "bf9ecf3d4c04f60b",
+   "linksTo": [],
+   "service": "contextfence-worker",
+   "name": "contextfence.processor.run",
+   "startUs": 1798672962374475,
+   "durationMs": 0.89,
+   "attributes": {
+    "contextfence.processor": "EXTRACT_FIELD"
+   }
+  },
+  {
+   "traceId": "0f2ab40921b4489aea605e6e3b90ca61",
+   "spanId": "9bc80148b6984697",
+   "parentSpanId": "bf9ecf3d4c04f60b",
+   "linksTo": [],
+   "service": "contextfence-worker",
+   "name": "contextfence.artifact.publish",
+   "startUs": 1798672962375576,
+   "durationMs": 36.7,
+   "attributes": {
+    "contextfence.outcome": "PUBLISHED",
+    "contextfence.revision.id": "f304848b-aa36-456c-bb35-1a0135fad92e"
+   }
+  }
+ ],
+ [
+  {
+   "traceId": "4bbcdd1b7acee36e09c3892bf1e0548b",
+   "spanId": "3818b7b95a49a8e6",
+   "parentSpanId": null,
+   "linksTo": [
+    {
+     "traceId": "72da38430ca44cedaa99a2874d8fc978",
+     "spanId": "d260e6c5fb70f615"
+    }
+   ],
+   "service": "contextfence-worker",
+   "name": "contextfence.job.attempt",
+   "startUs": 1798672962448962,
+   "durationMs": 71.43,
+   "attributes": {
+    "contextfence.artifact.id": "beae4d4d-9feb-4a7d-9edc-0b75c2f03cdf",
+    "contextfence.job.attempt": "1",
+    "contextfence.job.generation": "2",
+    "contextfence.job.id": "364b9421-131c-4eb6-b225-095e9e3a8319",
+    "contextfence.outcome": "PUBLISHED",
+    "contextfence.reason": "NONE"
+   }
+  },
+  {
+   "traceId": "4bbcdd1b7acee36e09c3892bf1e0548b",
+   "spanId": "91263e568eac9171",
+   "parentSpanId": "3818b7b95a49a8e6",
+   "linksTo": [],
+   "service": "contextfence-worker",
+   "name": "contextfence.processor.run",
+   "startUs": 1798672962472662,
+   "durationMs": 0.99,
+   "attributes": {
+    "contextfence.processor": "TEMPLATE"
+   }
+  },
+  {
+   "traceId": "4bbcdd1b7acee36e09c3892bf1e0548b",
+   "spanId": "86d125f3cc5adfec",
+   "parentSpanId": "3818b7b95a49a8e6",
+   "linksTo": [],
+   "service": "contextfence-worker",
+   "name": "contextfence.artifact.publish",
+   "startUs": 1798672962473804,
+   "durationMs": 35.34,
+   "attributes": {
+    "contextfence.outcome": "PUBLISHED",
+    "contextfence.revision.id": "a4a13135-7816-45fc-9ed4-8597315b95c5"
+   }
+  }
+ ],
+ [
+  {
+   "traceId": "1c2e6429e619554198af7fa4710203e7",
+   "spanId": "d1ffab9d5810f7a1",
+   "parentSpanId": null,
+   "linksTo": [
+    {
+     "traceId": "72da38430ca44cedaa99a2874d8fc978",
+     "spanId": "d260e6c5fb70f615"
+    }
+   ],
+   "service": "contextfence-worker",
+   "name": "contextfence.job.attempt",
+   "startUs": 1798672962451119,
+   "durationMs": 25.63,
+   "attributes": {
+    "contextfence.artifact.id": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+    "contextfence.job.attempt": "1",
+    "contextfence.job.generation": "2",
+    "contextfence.job.id": "b671e27f-3a8c-43d5-8f48-b428652bd78e",
+    "contextfence.outcome": "WAITING",
+    "contextfence.reason": "DEPENDENCY_STALE"
+   }
+  }
+ ],
+ [
+  {
+   "traceId": "3a2093a14ce22ecd97be656c3901003b",
+   "spanId": "39c0f4cbc5d198c0",
+   "parentSpanId": null,
+   "linksTo": [
+    {
+     "traceId": "72da38430ca44cedaa99a2874d8fc978",
+     "spanId": "d260e6c5fb70f615"
+    }
+   ],
+   "service": "contextfence-worker",
+   "name": "contextfence.job.attempt",
+   "startUs": 1798672962531412,
+   "durationMs": 54.13,
+   "attributes": {
+    "contextfence.artifact.id": "379afd4b-c42b-44cb-8b3b-34ff8c0f92ba",
+    "contextfence.job.attempt": "2",
+    "contextfence.job.generation": "2",
+    "contextfence.job.id": "b671e27f-3a8c-43d5-8f48-b428652bd78e",
+    "contextfence.outcome": "PUBLISHED",
+    "contextfence.reason": "NONE"
+   }
+  },
+  {
+   "traceId": "3a2093a14ce22ecd97be656c3901003b",
+   "spanId": "7a21351a88621773",
+   "parentSpanId": "39c0f4cbc5d198c0",
+   "linksTo": [],
+   "service": "contextfence-worker",
+   "name": "contextfence.processor.run",
+   "startUs": 1798672962550730,
+   "durationMs": 1.28,
+   "attributes": {
+    "contextfence.processor": "SUMMARY"
+   }
+  },
+  {
+   "traceId": "3a2093a14ce22ecd97be656c3901003b",
+   "spanId": "422989ba8b4fafda",
+   "parentSpanId": "39c0f4cbc5d198c0",
+   "linksTo": [],
+   "service": "contextfence-worker",
+   "name": "contextfence.artifact.publish",
+   "startUs": 1798672962552138,
+   "durationMs": 25.47,
+   "attributes": {
+    "contextfence.outcome": "PUBLISHED",
+    "contextfence.revision.id": "f745f3f9-5fb0-446e-b1a5-d6fe10083741"
+   }
+  }
+ ]
+]

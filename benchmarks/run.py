@@ -18,6 +18,7 @@ import statistics
 import subprocess
 import threading
 import time
+from dataclasses import replace
 from datetime import UTC, datetime
 
 from report import write_report
@@ -267,16 +268,25 @@ def environment() -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("profile", choices=PROFILES, nargs="?", default="sparse")
+    parser.add_argument("profiles", metavar="profile", nargs="*", default=["sparse"], help=", ".join(PROFILES))
     parser.add_argument("--api", default="http://127.0.0.1:18080")
     parser.add_argument("--worker", default="http://127.0.0.1:18081")
     parser.add_argument("--token", default=os.environ.get("CONTEXTFENCE_ADMIN_TOKEN", "local-demo-admin"))
     parser.add_argument("--out", type=pathlib.Path)
     args = parser.parse_args()
-    profile = PROFILES[args.profile]
-    out = args.out or ROOT / "benchmarks" / "results" / profile.name
+    unknown = set(args.profiles) - set(PROFILES)
+    if unknown:
+        parser.error(f"unknown profile {', '.join(unknown)}")
     options = {"api": args.api, "worker": args.worker, "token": args.token}
 
+    print("warming up (not recorded)", flush=True)
+    warm = replace(PROFILES["sparse"], updates=4, update_interval_s=1.0, think_time_s=0.0)
+    run_once(Service, warm, generate(warm, 0), 0, options)
+    for name in args.profiles:
+        measure_profile(PROFILES[name], options, (args.out or ROOT / "benchmarks" / "results") / name)
+
+
+def measure_profile(profile: Profile, options: dict, out: pathlib.Path) -> None:
     runs: list[dict] = []
     rows: list[tuple] = []
     for repetition in range(1, profile.repetitions + 1):
@@ -287,7 +297,7 @@ def main() -> None:
             result, raw = run_once(kind, profile, workload, repetition, options)
             runs.append(result)
             rows.extend(raw)
-            print(f"run {repetition}/{profile.repetitions} {kind.id:<10} reads={result['reads']:<5} "
+            print(f"{profile.name} {repetition}/{profile.repetitions} {kind.id:<10} reads={result['reads']:<5} "
                   f"obsolete={result['obsolete']:<4} blocked={result['blockedStale']:<4} "
                   f"executions={result['executions']:.0f}", flush=True)  # fmt: skip
     latency = cache_latency(profile, options, samples=1000 if profile.name != "smoke" else 100)

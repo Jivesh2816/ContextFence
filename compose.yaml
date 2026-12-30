@@ -59,8 +59,10 @@ services:
       # "demo" adds token-protected hold/release controls. Leave it out of any shared deployment.
       SPRING_PROFILES_ACTIVE: worker,demo
     ports: ["127.0.0.1:${CONTEXTFENCE_WORKER_PORT:-8081}:8081"]
+    # Starts alongside the API. Flyway takes a database lock, so whichever comes first migrates.
     depends_on:
-      api: {condition: service_healthy}
+      postgres: {condition: service_healthy}
+      redis: {condition: service_started}
     healthcheck:
       <<: *health
       test: [CMD-SHELL, "curl -fsS http://localhost:8081/actuator/health/readiness"]

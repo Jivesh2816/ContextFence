@@ -66,6 +66,7 @@ def write_report(summary: dict, path: pathlib.Path) -> None:
         f"{p['repetitions']} repetitions with rotated order and a new workspace each",
         f"- {p['updates']} source updates per run, one every {p['update_interval_s']} s; {p['readers']} readers, "
         f"{p['think_time_s'] * 1000:.0f} ms pause between reads",
+        f"- One unrecorded warm-up run before the first measurement\n"
         f"- {p['executor_threads']} executor threads, {p['processing_ms']} ms simulated cost per processor execution",
         f"- TTL baseline: {p['ttl_s']:.0f} s time to live",
         f"- {e['cpu']}, {e['hostLogicalCpus']} logical CPUs, {e['hostOs']}; Docker {e['dockerVersion']} with "

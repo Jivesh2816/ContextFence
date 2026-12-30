@@ -80,7 +80,6 @@ class Service:
     id, label = "selective", "ContextFence, selective rebuild"
 
     def __init__(self, profile: Profile, workload: Workload, *, api: str, worker: str, token: str) -> None:
-        self._api, self._token = api, token
         self._worker = httpx.Client(base_url=worker, headers={"Authorization": f"Bearer {token}"}, timeout=10)
         self._worker.post(f"/demo/dispatcher/scope/{self.scope}").raise_for_status()
         self._admin = ContextFenceAdmin.create_workspace(api, f"bench-{time.time_ns():x}"[:60], token, timeout=10)
@@ -95,7 +94,8 @@ class Service:
                 sources=[self._ids[s] for s in a.sources],
                 artifacts=[self._artifact_ids[p] for p in a.parents],
             )
-        self._clients: list[ContextFenceClient] = []
+        # Shared by all readers and built before the clock starts: constructing one takes hundreds of milliseconds.
+        self._reads = ContextFenceClient(api, self._admin.workspace_id, token, timeout=10)
 
     def warm_up(self) -> None:
         deadline = time.monotonic() + 60
@@ -108,11 +108,8 @@ class Service:
             read(slug)
 
     def reader(self):
-        client = ContextFenceClient(self._api, self._admin.workspace_id, self._token, timeout=10)
-        self._clients.append(client)
-
         def read(slug: str) -> Read:
-            result = client.get_artifact(self._artifact_ids[slug])
+            result = self._reads.get_artifact(self._artifact_ids[slug])
             match result:
                 case Fresh():
                     return Read("fresh", result.text)
@@ -151,8 +148,8 @@ class Service:
         raise RuntimeError("queue did not drain")
 
     def close(self) -> None:
-        for client in (*self._clients, self._admin):
-            client.close()
+        self._reads.close()
+        self._admin.close()
         self._worker.close()
 
 

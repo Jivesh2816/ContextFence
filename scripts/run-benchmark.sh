@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Benchmarks an isolated stack (own containers, ports and volume) and removes it afterwards.
-# Usage: scripts/run-benchmark.sh [sparse|dense|smoke] [--out DIR]
+# Usage: scripts/run-benchmark.sh [sparse] [dense] [smoke] [--out DIR]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export COMPOSE_PROJECT_NAME=contextfence-bench

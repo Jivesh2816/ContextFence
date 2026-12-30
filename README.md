@@ -13,7 +13,7 @@ Needs Docker, Bash and Python 3.11+. No API keys, no paid services, fictional do
 ```bash
 ./scripts/run-demo.sh          # start the stack and run the race demo
 ./scripts/run-agent-demo.sh    # an agent over MCP discards an answer whose context went stale
-docker compose up -d           # add the console at http://localhost:3000
+docker compose up -d --build   # add the console at http://localhost:3000
 ```
 
 The demo holds a worker that has pinned version 1 of a policy, commits version 2, and checks each claim against the live system:

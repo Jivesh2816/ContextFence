@@ -31,7 +31,7 @@ export interface AgentSummary { environment: { commit: string }; results: AgentR
 /** Reads a generated result file. A missing file is a normal state; nothing is ever filled in. */
 export async function readResult<T>(...segments: string[]): Promise<T | null> {
   try {
-    return JSON.parse(await readFile(/* turbopackIgnore: true */ path.join(directory, ...segments), "utf8")) as T;
+    return JSON.parse(await readFile(path.join(/* turbopackIgnore: true */ directory, ...segments), "utf8")) as T;
   } catch {
     return null;
   }

@@ -1,22 +1,23 @@
 "use client";
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Lineage } from "@/lib/types";
+import { Num, NumHead } from "./console-ui";
 
-export function ManifestTable({ lineage }: { lineage: Lineage }) {
+export function ManifestTable({ lineage }: { lineage: Pick<Lineage, "manifest"> }) {
   return (
-    <table>
-      <caption>Source versions behind this revision</caption>
-      <thead><tr><th>Source</th><th className="num">Built from</th><th className="num">Current</th><th>Match</th></tr></thead>
-      <tbody>
+    <Table aria-label="Source versions behind this revision">
+      <TableHeader><TableRow><TableHead>Source</TableHead><NumHead>Built from</NumHead><NumHead>Current</NumHead><TableHead>Match</TableHead></TableRow></TableHeader>
+      <TableBody>
         {lineage.manifest.map((m) => (
-          <tr key={m.sourceId}>
-            <td>{m.slug}</td>
-            <td className="num">{m.pinned === null ? "–" : `v${m.pinned}`}</td>
-            <td className="num">v{m.current}</td>
-            <td>{m.matches ? "Yes" : <strong>No</strong>}</td>
-          </tr>
+          <TableRow key={m.sourceId}>
+            <TableCell>{m.slug}</TableCell>
+            <Num>{m.pinned === null ? "–" : `v${m.pinned}`}</Num>
+            <Num>v{m.current}</Num>
+            <TableCell>{m.matches ? "Yes" : <strong className="text-warning">No</strong>}</TableCell>
+          </TableRow>
         ))}
-      </tbody>
-    </table>
+      </TableBody>
+    </Table>
   );
 }

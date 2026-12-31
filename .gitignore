@@ -1,6 +1,8 @@
 target/
 node_modules/
 .next/
+test-results/
+playwright-report/
 .venv/
 __pycache__/
 *.egg-info/

@@ -5,6 +5,11 @@ from __future__ import annotations
 import pathlib
 
 
+def one_decimal(value: float) -> str:
+    """Rounds halves up, like the console. Python alone would turn 24.25 into 24.2."""
+    return f"{value + 1e-9:.1f}"
+
+
 def _ms(value: float | None) -> str:
     return "n/a" if value is None else f"{value:,.0f}" if value >= 100 else f"{value:.1f}"
 
@@ -40,7 +45,7 @@ def write_report(summary: dict, path: pathlib.Path) -> None:
     row("Missing or unavailable", lambda s: f"{s['missing'] + s['unavailable']:,}")
     requested = {"ttl": None, "global": p["artifacts"], "selective": by_id["selective"]["affectedPerUpdate"]}
     row("Rebuilds requested per update", lambda s: "n/a" if requested[s["id"]] is None else f"{requested[s['id']]:.1f}")
-    row("Processor executions per update", lambda s: f"{s['executionsPerUpdate']:.1f}")
+    row("Processor executions per update", lambda s: one_decimal(s["executionsPerUpdate"]))
     row("Commit to all affected fresh, p50 ms", lambda s: _ms(s["recoveryP50Ms"]))
     row("Commit to all affected fresh, p95 ms", lambda s: _ms(s["recoveryP95Ms"]))
     row("Late results rejected", lambda s: f"{s['rejected']:.0f}")

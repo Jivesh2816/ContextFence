@@ -6,7 +6,7 @@ import json
 import pathlib
 import re
 
-from report import write_report
+from report import one_decimal, write_report
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -48,19 +48,20 @@ def main() -> None:
             recovery = "n/a" if s["recoveryP95Ms"] is None else f"{s['recoveryP95Ms'] / 1000:.1f} s"
             table.append(f"| [{name}](benchmarks/results/{name}/REPORT.md) | {s['label']} | "
                          f"{s['obsolete']:,} of {s['eligible']:,} ({s['obsoleteRate'] * 100:.1f}%) | "
-                         f"{s['currentAvailability'] * 100:.1f}% | {s['executionsPerUpdate']:.1f} | {recovery} |")  # fmt: skip
+                         f"{s['currentAvailability'] * 100:.1f}% | "
+                         f"{one_decimal(s['executionsPerUpdate'])} | {recovery} |")  # fmt: skip
     table += ["", f"One laptop, 100 artifacts, simulated 20 ms processor, commit {', '.join(sorted(commits))}."]
     # The loop ends with the dense graph, where selective rebuild has the least to offer.
     dense = {s["id"]: s for s in summary["strategies"]}
     mine = dense["selective"]
     ttl, everything = (dense[k]["executionsPerUpdate"] for k in ("ttl", "global"))
-    if mine["executionsPerUpdate"] > max(ttl, everything):
-        blocked = mine["blockedStale"] / mine["reads"] * 100
-        table += ["", f"**The dense graph is the unfavourable case.** One update affects {mine['affectedPerUpdate']:.0f} of 100 "
-                  "artifacts there, and ContextFence runs the processor *most* often: "
-                  f"{mine['executionsPerUpdate']:.1f} times per update, against {ttl:.1f} and {everything:.1f}. It also blocks "
-                  f"{blocked:.0f}% of reads until the rebuilds finish. What it still offers is no obsolete payload and a faster "
-                  "recovery than rebuilding everything."]  # fmt: skip
+    # Always shown, whichever strategy happens to run the processor most: a limitation must not depend on the outcome.
+    blocked = mine["blockedStale"] / mine["reads"] * 100
+    table += ["", f"**The dense graph is the unfavourable case.** One update affects {mine['affectedPerUpdate']:.0f} of 100 "
+              "artifacts there, so rebuilding selectively saves little or nothing: "
+              f"{one_decimal(mine['executionsPerUpdate'])} processor runs per update, against {one_decimal(everything)} for "
+              f"rebuilding everything and {one_decimal(ttl)} for the TTL cache. ContextFence also blocks {blocked:.0f}% of reads "
+              "until the rebuilds finish."]  # fmt: skip
     agent = json.loads((ROOT / "benchmarks" / "results" / "agent" / "summary.json").read_text(encoding="utf-8"))
     readme = ROOT / "README.md"
     text = readme.read_text(encoding="utf-8")

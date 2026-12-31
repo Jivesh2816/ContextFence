@@ -61,6 +61,8 @@ contextfence:
     read-token: ${CONTEXTFENCE_READ_TOKEN:}
     read-token-workspaces: ${CONTEXTFENCE_READ_TOKEN_WORKSPACES:}
   limits:
+    # The whole request. Room for a full payload even if JSON escapes every byte of it.
+    max-request-bytes: 2097152
     max-payload-bytes: 262144
     max-config-bytes: 8192
     max-fan-in: 16

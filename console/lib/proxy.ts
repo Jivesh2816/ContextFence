@@ -9,6 +9,14 @@ export function isReadablePath(path: string): boolean {
   return READABLE.test(path);
 }
 
+/**
+ * Demo controls answer only to a loopback name. A foreign page that points its own domain at 127.0.0.1 (DNS
+ * rebinding) counts as same-origin to the browser, but still sends its own name in the Host header.
+ */
+export function isLoopbackHost(host: string | null): boolean {
+  return /^(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?$/i.test(host ?? "");
+}
+
 export const backend = {
   api: process.env.CONTEXTFENCE_API_URL ?? "http://127.0.0.1:8080",
   worker: process.env.CONTEXTFENCE_WORKER_URL ?? "http://127.0.0.1:8081",

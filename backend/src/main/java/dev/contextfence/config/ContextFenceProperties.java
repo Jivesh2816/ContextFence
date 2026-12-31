@@ -10,7 +10,7 @@ public record ContextFenceProperties(Auth auth, Limits limits, Cache cache, Work
     /** An empty {@code readTokenWorkspaces} list means the read token may read every workspace. */
     public record Auth(String adminToken, String readToken, List<String> readTokenWorkspaces) {}
 
-    public record Limits(int maxPayloadBytes, int maxConfigBytes, int maxFanIn, int maxSources, int maxArtifacts) {}
+    public record Limits(long maxRequestBytes, int maxPayloadBytes, int maxConfigBytes, int maxFanIn, int maxSources, int maxArtifacts) {}
 
     public record Cache(boolean enabled, Duration ttl, Duration pauseAfterError) {}
 

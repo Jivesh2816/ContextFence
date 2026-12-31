@@ -17,6 +17,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -93,6 +94,13 @@ class ConcurrencyStressIT extends IntegrationTest {
                 for (Future<?> writer : writers) {
                     writer.get();
                 }
+            } catch (Exception e) {
+                // The first writer often only knows that the barrier broke. The reason sits in another writer, or in
+                // a background loop that died. All writers end once the barrier is broken.
+                Thread.sleep(500);
+                Stream.concat(writers.stream(), background.stream()).filter(f -> f.state() == Future.State.FAILED)
+                        .forEach(f -> e.addSuppressed(f.exceptionNow()));
+                throw e;
             } finally {
                 // Also after a failure, or closing the pool would wait forever and hide it.
                 stop.set(true);
@@ -114,10 +122,19 @@ class ConcurrencyStressIT extends IntegrationTest {
         assertThat(count("outbox_events where processed_at is null")).isZero();
     }
 
+    /** The whole test normally takes about 8 s. This limit only ends a stuck run, so it leaves room for a slow machine. */
     private void awaitFresh(UUID artifact) {
-        long deadline = System.nanoTime() + 20_000_000_000L;
-        while (api.read(workspace, artifact).status() != 200) {
-            assertThat(System.nanoTime()).as("system never became fresh again").isLessThan(deadline);
+        long deadline = System.nanoTime() + 60_000_000_000L;
+        Api.Response last;
+        while ((last = api.read(workspace, artifact)).status() != 200) {
+            if (System.nanoTime() > deadline) {
+                throw new AssertionError("not fresh again within 60 s. Last answer " + last.status() + " " + last.raw()
+                        + ", unfinished jobs " + jdbc.sql("""
+                                select d.slug, j.generation, j.state, j.attempt_count, j.last_reason, j.next_run_at
+                                from jobs j join artifact_defs d on d.id = j.artifact_id
+                                where j.finished_at is null""").query().listOfRows()
+                        + ", pending events " + count("outbox_events where processed_at is null"));
+            }
         }
     }
 

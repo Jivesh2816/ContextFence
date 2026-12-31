@@ -139,7 +139,11 @@ public class BuildExecutor {
             }
         }
         try {
-            return codec.encode(processor.process(json.readTree(job.configJson()), inputs.inputs()));
+            byte[] payload = codec.encode(processor.process(json.readTree(job.configJson()), inputs.inputs()));
+            if (payload.length > Processor.MAX_OUTPUT_BYTES) {
+                throw new Processor.PermanentFailure("OUTPUT_TOO_LARGE");
+            }
+            return payload;
         } finally {
             metrics.processing(Duration.ofNanos(System.nanoTime() - start));
         }

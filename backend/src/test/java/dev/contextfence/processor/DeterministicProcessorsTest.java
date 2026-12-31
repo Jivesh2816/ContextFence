@@ -49,6 +49,13 @@ class DeterministicProcessorsTest {
     }
 
     @Test
+    void templateCannotMultiplyAnInputWithoutBound() {
+        String config = "{\"template\":\"" + "{{a}}".repeat(1_000) + "\"}";
+        assertThatThrownBy(() -> template.process(config(config), List.of(new Input("a", "x".repeat(262_144)))))
+                .isInstanceOf(Processor.PermanentFailure.class).hasMessage("OUTPUT_TOO_LARGE");
+    }
+
+    @Test
     void badConfigIsRejectedAtRegistration() {
         assertThatThrownBy(() -> extract.validate(config("{}"), 1)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> summary.validate(config("{\"maxSentences\":0}"), 1)).isInstanceOf(IllegalArgumentException.class);

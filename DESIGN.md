@@ -1,7 +1,7 @@
 # ContextFence — Technical Design
 
 **Version:** 1.2 · **Date:** 2026-12-30 · **Owner:** Jivesh Arora  
-**Status:** Proposed architecture; no implementation or measured results yet  
+**Status:** Design as approved before implementation, kept as the contract. For what is built and verified, see [PROGRESS.md](PROGRESS.md)  
 **Companion:** [PRD.md](PRD.md)
 
 This document is the implementation contract. Implement P0 incrementally, then FR-15/16/17 as the prioritized post-MVP extension. FR-13/14 are secondary P1; FR-18/19 are optional P2. Do not substitute a chatbot, generic vector search, or a model-routing product for the consistency engine. Revision 1.1 adds exact-context revalidation, a read-only MCP adapter, OpenTelemetry, and an optional advisory Spring AI/Jev experiment; the original core invariants and P0 acceptance criteria remain intact. Revision 1.2 removes all calendar estimates, uses acceptance-gated phases, and permits automatic transitions within the approved local scope.
@@ -156,7 +156,7 @@ Additional constraints/indexes:
 - Index source revision FK, artifact revision lineage reverse lookup, jobs eligible states/next_run_at, lease expiry, outbox unprocessed and audit event time.
 - Queue states: QUEUED, RUNNING, WAITING_DEPENDENCY, SUCCEEDED, SUPERSEDED, DEAD_LETTER. Enforce consistent lease fields for RUNNING. Attempt outcomes distinguish failure, wait, stale generation, stale input, lost lease, success.
 - No mutation of source or published artifact revision payload. Old revisions retained for demo audit; no regulatory retention or deletion claims.
-- Cap default source/payload bytes (e.g. 256 KiB), dependency fan-in (e.g. 16), artifact/source counts (e.g. 200/200 per workspace) and reasonable recipe config sizes. Limits configurable and documented; benchmark may deliberately configure larger values.
+- Cap default source/payload bytes (e.g. 256 KiB), dependency fan-in (e.g. 16), artifact/source counts (e.g. 200/200 per workspace) and reasonable recipe config sizes. Also cap the raw request body before parsing (2 MiB, HTTP 413) and the processor output (1 MiB, permanent failure). Limits configurable and documented; benchmark may deliberately configure larger values.
 - P1 needs no new authority table for context handles, which reference existing immutable revision IDs. Only if needed for asynchronous trace correlation, add nullable bounded W3C traceparent/tracestate metadata to outbox/jobs via a separate migration; never persist baggage/payload. Trace metadata is advisory and not part of the fencing predicate. P2 annotation storage, if implemented, is keyed by source revision pair and model/config version; it is not consulted by the guard or dispatcher.
 
 ## 5. Transaction and locking design
@@ -301,7 +301,7 @@ sequenceDiagram
     M->>A: Guarded read
     A->>D: Final freshness snapshot
     A-->>G: Context v1 and original revision handle
-    Note over G: Prepare response from v1; pause at barrier
+    Note over G: Prepare response from v1, pause at barrier
     Note over D: Source update v2 commits plus outbox
     G->>M: revalidate_context original handle(s)
     M->>A: POST context/revalidate
@@ -314,7 +314,7 @@ sequenceDiagram
     M->>A: POST context/revalidate
     A->>D: Complete guarded validation
     A-->>G: VALID at snapshot
-    Note over G: Return proposed result; no real action
+    Note over G: Return proposed result, no real action
 ```
 
 The deterministic example runs a bounded loop: fetch all required FRESH artifacts, generate from those exact bytes, revalidate the collected handles, and only on VALID permit the simulated output. On STALE discard all prepared output and refresh/recompute; on missing/unavailable, bounded delay/retry or abstain. Never simply swap a new handle onto an output generated from v1. Do not log prepared stale payloads. Use test barriers to commit updates before revalidation, including while outbox dispatch is paused. No real medical, financial or external write action.
@@ -560,7 +560,7 @@ No phase has a fixed duration or calendar target. A phase is complete only when 
 
 **Phase 8 — Release and optional extensions:** Polish demo/video and documentation; secondary P1 FR-13/14 AWS reproducible deployment (private DB/cache, TLS, approved budget) and optional real processor adapter; P2 FR-18 Jev advisory experiment, FR-19 further adapters only if justified. Exit: local clean-checkout verification and documentation, honest measured results and explicit optional-feature status; no AWS resources/spend, external publication or hosted model spend without the owner's agreement. Prefer a complete verified Phase 6/7 over an unfinished cloud/model experiment. Optional paid or external work may be deferred without blocking the local release.
 
-Suggested command interface (to be implemented and verified, not present as already available): docker compose up --build; backend ./mvnw verify; console npm test / npm run build; Python pytest; ./scripts/run-demo.sh; ./scripts/run-benchmark.sh. Reproducibility beats ambitious scope. CI runs backend integration tests on Docker-enabled runner, frontend lint/build and SDK tests; secrets not required for P0 or the prioritized P1 deterministic demo. P1 suggested additional commands: ./scripts/run-agent-demo.sh, local MCP integration test command, and the optional Compose observability profile; implement/verify exact commands and document them.
+Suggested command interface (to be implemented and verified, not presented as already available): docker compose up --build; backend ./mvnw verify; console npm test / npm run build; Python pytest; ./scripts/run-demo.sh; ./scripts/run-benchmark.sh. Reproducibility beats ambitious scope. CI runs backend integration tests on Docker-enabled runner, frontend lint/build and SDK tests; secrets not required for P0 or the prioritized P1 deterministic demo. P1 suggested additional commands: ./scripts/run-agent-demo.sh, local MCP integration test command, and the optional Compose observability profile; implement/verify exact commands and document them.
 
 ## 11. Implementation protocol
 

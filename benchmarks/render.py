@@ -27,7 +27,10 @@ def agent_section(summary: dict) -> str:
         lines.append(f"| {label} | {sum(r['obsoleteAnswers'] for r in mine)} of {sum(r['runs'] for r in mine)} | "
                      f"{sum(r['recoveredRuns'] for r in mine)} | {down['answered']} of {down['runs']} | {check} |")  # fmt: skip
     after = rows[("update_after_check", "read_and_revalidate")]
-    lines += ["", f"A change right *after* the check still gets through ({after['obsoleteAnswers']} of {after['runs']}). "
+    during = rows[("overlapping_update", "read_and_revalidate")]
+    gone = f"{after['obsoleteAnswers']} of {after['runs']}"
+    lines += ["", f"**The remaining race:** a change right *after* the check still gets through ({gone} answers were obsolete), "
+              f"and one *during* the check usually does ({during['obsoleteAnswers']} of {during['runs']}). "
               "[Report](benchmarks/results/agent/REPORT.md).", "<!-- agent:end -->"]  # fmt: skip
     return "\n".join(lines)
 
@@ -47,6 +50,17 @@ def main() -> None:
                          f"{s['obsolete']:,} of {s['eligible']:,} ({s['obsoleteRate'] * 100:.1f}%) | "
                          f"{s['currentAvailability'] * 100:.1f}% | {s['executionsPerUpdate']:.1f} | {recovery} |")  # fmt: skip
     table += ["", f"One laptop, 100 artifacts, simulated 20 ms processor, commit {', '.join(sorted(commits))}."]
+    # The loop ends with the dense graph, where selective rebuild has the least to offer.
+    dense = {s["id"]: s for s in summary["strategies"]}
+    mine = dense["selective"]
+    ttl, everything = (dense[k]["executionsPerUpdate"] for k in ("ttl", "global"))
+    if mine["executionsPerUpdate"] > max(ttl, everything):
+        blocked = mine["blockedStale"] / mine["reads"] * 100
+        table += ["", f"**The dense graph is the unfavourable case.** One update affects {mine['affectedPerUpdate']:.0f} of 100 "
+                  "artifacts there, and ContextFence runs the processor *most* often: "
+                  f"{mine['executionsPerUpdate']:.1f} times per update, against {ttl:.1f} and {everything:.1f}. It also blocks "
+                  f"{blocked:.0f}% of reads until the rebuilds finish. What it still offers is no obsolete payload and a faster "
+                  "recovery than rebuilding everything."]  # fmt: skip
     agent = json.loads((ROOT / "benchmarks" / "results" / "agent" / "summary.json").read_text(encoding="utf-8"))
     readme = ROOT / "README.md"
     text = readme.read_text(encoding="utf-8")

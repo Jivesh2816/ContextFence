@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { steps } from "@/lib/demo-scenario";
-import { backend } from "@/lib/proxy";
+import { backend, isLoopbackHost } from "@/lib/proxy";
 
 export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f-]{36}$/i;
 
-/** Local demo controls. Off unless explicitly enabled, and only for requests made by this site itself. */
+/** Local demo controls. Off unless explicitly enabled, and only for this site itself, opened locally. */
 export async function POST(request: NextRequest) {
   if (!backend.demoControls()) return NextResponse.json({ message: "Demo controls are disabled." }, { status: 404 });
-  if (request.headers.get("sec-fetch-site") !== "same-origin") {
+  if (request.headers.get("sec-fetch-site") !== "same-origin" || !isLoopbackHost(request.headers.get("host"))) {
     return NextResponse.json({ message: "Cross-site requests are not allowed." }, { status: 403 });
   }
   const { step, workspace } = (await request.json().catch(() => ({}))) as { step?: string; workspace?: string };

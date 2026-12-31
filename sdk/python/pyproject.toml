@@ -7,6 +7,7 @@ name = "contextfence"
 version = "0.1.0"
 description = "Client for ContextFence, source-version freshness for derived AI artifacts"
 requires-python = ">=3.11"
+license = "MIT"
 dependencies = ["httpx>=0.27,<1"]
 
 [project.optional-dependencies]

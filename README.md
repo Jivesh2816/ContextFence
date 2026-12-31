@@ -1,14 +1,20 @@
 # ContextFence
 
+[![CI](https://github.com/Jivesh2816/ContextFence/actions/workflows/ci.yml/badge.svg)](https://github.com/Jivesh2816/ContextFence/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Version-aware context reliability for AI applications. When a source document changes, ContextFence knows which summaries,
 extractions and answers were derived from it, stops serving them at once, rebuilds only those, and keeps slow jobs from publishing
 results built from the old text.
 
 It is a Java and PostgreSQL backend with a Python client, read-only MCP tools for agents, and an operator console. It is not a chatbot or a vector database.
 
+**Status:** version 0.1, a tested reference implementation. It has not run in production.
+[Benchmark](#benchmark) · [Concepts](docs/CONCEPTS.md) · [Design](DESIGN.md) · [Security](SECURITY.md) · [Known limits](#known-limits)
+
 ## Try it
 
-Needs Docker, Bash and Python 3.11+. No API keys, no paid services, fictional documents only.
+Needs Docker with Compose, Bash (Git Bash on Windows) and Python 3.11+. No API keys, no paid services, fictional documents only.
 
 ```bash
 ./scripts/run-demo.sh          # start the stack and run the race demo
@@ -90,11 +96,15 @@ them, so a model can neither see nor change them.
 
 ```mermaid
 flowchart LR
-    App[Python client / AI application] --> API[API]
-    Console --> API
-    API --> PG[(PostgreSQL: the only authority)]
+    Agent[AI agent] -->|stdio| MCP[MCP server, read-only]
+    App[AI application] --> SDK[Python client]
+    MCP --> SDK
+    SDK -->|HTTP| API[API]
+    Console[Operator console] --> API
+    API -->|every freshness decision| PG[(PostgreSQL: the only authority)]
     API <-->|immutable bytes| R[(Redis)]
-    W[Worker: dispatcher and executors] --> PG
+    W[Worker: dispatcher and executors] -->|jobs, guarded publication| PG
+    W -.->|fills cache| R
     W --> P[Processor]
 ```
 
@@ -132,8 +142,11 @@ the reply, and the service cannot know about inputs that an agent does not decla
 | [dense](benchmarks/results/dense/REPORT.md) | ContextFence, selective rebuild | 0 of 3,219 (0.0%) | 79.3% | 31.6 | 6.5 s |
 
 One laptop, 100 artifacts, simulated 20 ms processor, commit 80640c4+uncommitted.
+
+**The dense graph is the unfavourable case.** One update affects 34 of 100 artifacts there, and ContextFence runs the processor *most* often: 31.6 times per update, against 24.6 and 21.6. It also blocks 21% of reads until the rebuilds finish. What it still offers is no obsolete payload and a faster recovery than rebuilding everything.
 <!-- results:end -->
 
+These numbers compare strategies on one machine with synthetic data and a simulated processor. They do not predict production.
 Rerun with `./scripts/run-benchmark.sh sparse dense` (about six minutes). Methods and limits are in each report.
 
 <!-- agent:start -->
@@ -144,7 +157,7 @@ An agent that reads over MCP, with a source change forced between its read and i
 | Trusts its first read | 40 of 40 | 0 | 3 of 3 | none |
 | Revalidates before answering | 0 of 40 | 40 | 0 of 3 | 27 / 36 ms |
 
-A change right *after* the check still gets through (20 of 20). [Report](benchmarks/results/agent/REPORT.md).
+**The remaining race:** a change right *after* the check still gets through (20 of 20 answers were obsolete), and one *during* the check usually does (18 of 20). [Report](benchmarks/results/agent/REPORT.md).
 <!-- agent:end -->
 
 ## Tracing
@@ -191,3 +204,19 @@ they are published and when they are read.
 - The included processors are deterministic text transformations that stand in for model calls.
 - Publications that share a source are serialized on that source's row.
 - The `demo` worker profile has fault controls. They need the admin token and must stay out of shared deployments.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `backend/` | Java 21 and Spring Boot service, one image that runs as API or worker |
+| `sdk/python/`, `integrations/mcp/` | Python client and MCP server |
+| `console/` | Next.js operator console |
+| `examples/`, `scripts/` | Demos and the commands used above |
+| `benchmarks/` | Benchmark, agent evaluation, raw results |
+| `PRD.md`, `DESIGN.md`, `PROGRESS.md` | Requirements, design contract, record of what was built and verified |
+
+## Contributing and license
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). ContextFence is available under the [MIT license](LICENSE).
+Dependencies keep their own licenses, listed in [THIRD_PARTY.md](THIRD_PARTY.md) where they differ from the usual permissive ones.

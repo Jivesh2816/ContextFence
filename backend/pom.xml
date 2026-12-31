@@ -12,6 +12,12 @@
   <artifactId>contextfence-backend</artifactId>
   <version>0.1.0</version>
   <name>ContextFence backend</name>
+  <licenses>
+    <license>
+      <name>MIT License</name>
+      <url>https://opensource.org/license/mit</url>
+    </license>
+  </licenses>
   <properties>
     <java.version>21</java.version>
     <springdoc.version>3.3.1</springdoc.version>

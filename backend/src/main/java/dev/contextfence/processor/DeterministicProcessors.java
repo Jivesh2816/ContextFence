@@ -91,14 +91,20 @@ final class DeterministicProcessors {
         @Override
         public String process(JsonNode config, List<Input> inputs) {
             List<String> missing = new ArrayList<>();
+            long[] expanded = {0};
             String result = PLACEHOLDER.matcher(requiredText(config, "template")).replaceAll(match -> {
                 String slug = match.group(1);
-                return inputs.stream().filter(i -> i.slug().equals(slug)).findFirst()
-                        .map(i -> Matcher.quoteReplacement(i.text()))
+                String text = inputs.stream().filter(i -> i.slug().equals(slug)).findFirst()
+                        .map(Input::text)
                         .orElseGet(() -> {
                             missing.add(slug);
                             return "";
                         });
+                // Checked while expanding: afterwards the memory would already be gone.
+                if ((expanded[0] += text.length()) > MAX_OUTPUT_BYTES) {
+                    throw new PermanentFailure("OUTPUT_TOO_LARGE");
+                }
+                return Matcher.quoteReplacement(text);
             });
             if (!missing.isEmpty()) {
                 throw new PermanentFailure("TEMPLATE_INPUT_NOT_DECLARED");

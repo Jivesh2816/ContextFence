@@ -94,7 +94,7 @@ asynchronous queue that drops entries under pressure, so logging can never slow 
 - The first smoke run was discarded: client construction (768 ms each) and a cold JVM were inside the measured window.
 - The numbers led to a fix: jobs were queued in random ID order, so children were often claimed before their parents. They are now
   queued parents first. The benchmark was rerun in Phase 8, after this fix.
-- CI workflow written. It has **not** run on GitHub, because nothing has been pushed.
+- CI workflow written. First run on GitHub: see the release review.
 
 ## Phase 6: Agent context reliability
 
@@ -132,15 +132,36 @@ Verified from a fresh clone with new volumes and a new Python environment:
 The full benchmark ran on commit 80640c4. Its label says `+uncommitted` because the report formatter `render.py` was edited during the
 run. No measured code differed.
 
+## Release review
+
+- **Secrets and history.** gitleaks over all commits: one hit, the documented local default `local-demo-reader` in a README example.
+- **Known vulnerabilities.** `npm audit` and the OSV database (188 Python and Java packages): none on 2026-12-30.
+- **Fixed, security.** Request bodies had no overall limit, so even a read token could send an arbitrarily large one to the
+  revalidation route. Now 2 MiB, also for chunked requests. A template could multiply its inputs without bound; processor output is
+  now capped at 1 MiB. The console's demo controls also check for a loopback `Host`, which stops DNS rebinding.
+- **Fixed, portability.** `mvnw` and all but one script were committed without the executable bit, so the quick start would have failed on
+  Linux and macOS. One sequence diagram in DESIGN.md did not render.
+- `scripts/test-backend.sh` afterwards: 13 unit + 65 integration tests, 0 failures.
+
+### The stuck concurrency test
+
+One full run on a machine with almost no free memory ended with `ConcurrencyStressIT` hanging. The test then hid its own reason.
+
+- **Evidence kept from that run.** All 45 updates up to the end of the third burst had committed, none after it. Every job later
+  finished, with no dead letter. So the writers stopped at the point where the test waits for the system to catch up (at most 20 s
+  then). The log shows Redis timeouts for minutes and a failed database connection in the same period.
+- **Reproduced.** With PostgreSQL and Redis limited to 0.05 CPU the same wait runs out. The test now prints why: reads were still
+  correctly blocked as `STALE`, all three rebuilds were `RUNNING` on their first attempt, no event was pending. At 0.3 CPU it passes
+  in 44 s, and unthrottled it passed 12 of 12 times at about 8 s each.
+- **Conclusion.** Very likely a time limit in the test that a starved machine cannot meet, not a consistency error or a lost job. This is
+  **not proven for the original run**, because its exception was never recorded.
+- **Changed.** The limit is 60 s, and a failure reports the errors of all threads, the last answer and the unfinished jobs.
+
 ## Open points
 
-- One full test run on a machine with almost no free memory ended with `ConcurrencyStressIT` stuck. A writer thread had failed and the
-  test hid the reason. The test now stops and reports. It passed in the four full or partial runs since, so the original cause is
-  **unknown**. If it returns, start with its error message.
 - In another run a request right after a simulated outage got a 503. That is fail-closed and correct (the pool can still hand out a
   dead connection), so the outage tests now require recovery within 10 s instead of a perfect first request.
-- CI has never run on GitHub. Nothing was pushed.
-- No license file yet. That is the owner's decision.
 - FR-13 (cloud), FR-14 (real processor), FR-18 (semantic classifier) and FR-19 (more adapters) are deferred. The first three need
   accounts or money.
-- On a machine with 8 GB of RAM: Run one heavy job at a time, or timeouts and slow builds appear that are not product bugs.
+- On a machine with 8 GB of RAM, run one heavy job at a time. Otherwise timeouts and slow builds appear that are not product bugs.
+- The original cause of the stuck concurrency run is inferred, not proven (see above).

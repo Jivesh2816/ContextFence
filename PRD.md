@@ -1,7 +1,7 @@
 # ContextFence — Product Requirements Document
 
 **Version:** 1.2 · **Date:** 2026-12-30 · **Owner:** Jivesh Arora  
-**Status:** Approved direction; implementation has not started  
+**Status:** Requirements as approved before implementation. P0 and FR-15/16/17 are implemented; see [PROGRESS.md](PROGRESS.md)  
 **Companion:** [DESIGN.md](DESIGN.md)  
 **Project type:** Open-source developer infrastructure  
 **Target:** Complete the core MVP, prioritized agent integration, observability and release through sequential, acceptance-gated phases. No fixed development duration or calendar deadline; progress depends on implemented and verified outcomes.
@@ -199,7 +199,7 @@ Prioritize the complete, correct P0 engine; then FR-15/16/17. Keep paid hosting,
 - UI does not simulate fake live metrics, results, or demo functionality.
 - Source code reviewed; the documentation explains lock ordering, dependency closure, outbox, leases, idempotency, cache trade-offs, failure modes, read vs. revalidation snapshot guarantees, model judgments vs. deterministic rules, and traces vs. authoritative state.
 - No invented results. Report metrics only after experiments run.
-- Keep a public repository with an appropriate license (proposed MIT, subject to the owner's approval), and a short demo video or GIF after the MVP works.
+- Keep a public repository with an appropriate license (MIT), and a short demo video or GIF after the MVP works.
 
 ## 11. Positioning and risks
 

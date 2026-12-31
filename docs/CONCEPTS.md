@@ -1,6 +1,6 @@
-# How ContextFence works, and how to explain it
+# How ContextFence works, and why
 
-For readers who know basic SQL. Each section names the code to open.
+The reasoning behind the design, for readers who know basic SQL. Most sections name the code to open.
 
 ## The problem in one example
 
@@ -105,9 +105,11 @@ test keeps the exporter stuck for its whole run and checks that updates, reads a
 
 - **Availability.** After a change, dependent artifacts are blocked until rebuilt. The benchmark reports this next to safety.
 - **A database query per read.** Redis saves loading bytes, not the check. With small payloads that saving is small.
+- **Dense graphs.** If an update affects a third of all artifacts, "rebuild only what is affected" saves little. In the dense benchmark
+  ContextFence ran the processor *more* often per update than both baselines and still blocked a fifth of the reads.
 - **Hot sources.** Publications that share a source take turns, because each locks the source row.
 
-## Questions to expect
+## Common questions
 
 **Does revalidation make agent answers correct?** No. It makes sure that an answer was not prepared from text that had already been
 replaced when the check ran. The model can still misread current text, and an agent can forget to declare an input.
@@ -124,5 +126,5 @@ impossible.
 metadata (a replica may lag, so never for the freshness check), and measure before adding a broker.
 
 **How do you know the tests work?** Each fence was removed on purpose to see the suite fail. That showed one stress test could not
-fail, and it was fixed. Later the same test hung instead of failing on an overloaded machine and hid the reason. Now it stops its
-background threads and reports.
+fail, and it was fixed. Later the same test hung on an overloaded machine and hid the reason. Now it stops its background threads
+and reports the errors of all its threads and the unfinished jobs.

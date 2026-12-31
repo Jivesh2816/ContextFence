@@ -7,7 +7,9 @@ Version-aware context reliability for AI applications. When a source document ch
 extractions and answers were derived from it, stops serving them at once, rebuilds only those, and keeps slow jobs from publishing
 results built from the old text.
 
-It is a Java and PostgreSQL backend with a Python client, read-only MCP tools for agents, and an operator console. It is not a chatbot or a vector database.
+![A clinic changes its closing time from 8 PM to 9 PM. One AI app keeps answering 8 PM, the other blocks the old answer.](docs/images/home.png)
+
+It is a Java and PostgreSQL backend with a Python client, read-only MCP tools for agents, and a web interface: a guided walkthrough for everyone and a console for engineers. It is not a chatbot or a vector database.
 
 **Status:** version 0.1, a tested reference implementation. It has not run in production.
 [Benchmark](#benchmark) · [Concepts](docs/CONCEPTS.md) · [Design](DESIGN.md) · [Security](SECURITY.md) · [Known limits](#known-limits)
@@ -19,7 +21,7 @@ Needs Docker with Compose, Bash (Git Bash on Windows) and Python 3.11+. No API k
 ```bash
 ./scripts/run-demo.sh          # start the stack and run the race demo
 ./scripts/run-agent-demo.sh    # an agent over MCP discards an answer whose context went stale
-docker compose up -d --build   # add the console at http://localhost:3000
+docker compose up -d --build   # add the web interface at http://localhost:3000
 ```
 
 The demo holds a worker that has pinned version 1 of a policy, commits version 2, and checks each claim against the live system:
@@ -35,6 +37,30 @@ The demo holds a worker that has pinned version 1 of a policy, commits version 2
    ok  answer is FRESH again, built from v2
    ok  return-answer kept its revision: no unnecessary work
 ```
+
+## The web interface
+
+| Page | For | Needs the backend |
+|---|---|---|
+| `/` | What goes wrong without ContextFence, what it does, what was measured | no |
+| `/walkthrough` | The story of one changed closing time in seven steps. *Illustration* is a drawn example, *Live system* sends real requests | only for *Live system* |
+| `/demo` | Forcing the race yourself: what you do, what happens inside, why it matters, and the backend's own answer | yes |
+| `/console` | Dependency graph, artifacts and revisions, jobs, rejected results, guarded reads, agent checks | yes |
+| `/benchmark` | All recorded results with method and limits | no, reads the result files |
+| `/learn` | Architecture and concepts, with links to the code | no |
+
+| Guided walkthrough | Live demo |
+|---|---|
+| ![Step five: the late result of a slow worker is refused](docs/images/walkthrough.png) | ![A blocked read, reported by the backend, next to the dependency graph](docs/images/live-demo.png) |
+
+![The engineering console in dark mode](docs/images/console.png)
+
+Live results always come from the backend. When it is not running, the live pages say so and show no example data in its place. The buttons
+that change something work only while `CONTEXTFENCE_DEMO_CONTROLS` is on, and only from the same computer, opened as `localhost`.
+A frozen worker lets go by itself after 60 seconds.
+
+To work on it: `cd console && npm ci && npm run dev`, with `CONTEXTFENCE_READ_TOKEN=local-demo-reader` set. For the demo buttons also set
+`CONTEXTFENCE_ADMIN_TOKEN=local-demo-admin` and `CONTEXTFENCE_DEMO_CONTROLS=true`.
 
 ## Use it
 
@@ -100,7 +126,7 @@ flowchart LR
     App[AI application] --> SDK[Python client]
     MCP --> SDK
     SDK -->|HTTP| API[API]
-    Console[Operator console] --> API
+    Console[Web interface] --> API
     API -->|every freshness decision| PG[(PostgreSQL: the only authority)]
     API <-->|immutable bytes| R[(Redis)]
     W[Worker: dispatcher and executors] -->|jobs, guarded publication| PG
@@ -188,7 +214,9 @@ collector down or hanging, spans are dropped and nothing else changes.
 | `$(./scripts/python-env.sh) -m pytest integrations/mcp` | MCP tools, through a real stdio session |
 | `$(./scripts/python-env.sh) -m pytest benchmarks` | The judges of the benchmark and the agent evaluation |
 | `$(./scripts/python-env.sh) scripts/worker_crash_test.py` | Kills a real worker container mid-build |
-| `cd console && npm test && npm run build` | Console |
+| `cd console && npm test && npm run build` | Web interface: logic, access rules of the demo route, build |
+| `cd console && npm run test:ui` | After a build: every page in a browser without a backend, light and dark, desktop and phone, with accessibility checks. Once: `npx playwright install chromium` |
+| `cd console && UI_LIVE_URL=http://localhost:3000 npm run test:ui` | Live demo, live walkthrough and console against the running stack |
 
 ## Prior art
 
@@ -214,7 +242,7 @@ they are published and when they are read.
 |---|---|
 | `backend/` | Java 21 and Spring Boot service, one image that runs as API or worker |
 | `sdk/python/`, `integrations/mcp/` | Python client and MCP server |
-| `console/` | Next.js operator console |
+| `console/` | Next.js web interface: homepage, walkthrough, live demo, console, Learn |
 | `examples/`, `scripts/` | Demos and the commands used above |
 | `benchmarks/` | Benchmark, agent evaluation, raw results |
 | `PRD.md`, `DESIGN.md`, `PROGRESS.md` | Requirements, design contract, record of what was built and verified |

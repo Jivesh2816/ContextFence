@@ -171,6 +171,52 @@ One full run on a machine with almost no free memory ended with `ConcurrencyStre
   **not proven for the original run**, because its exception was never recorded.
 - **Changed.** The limit is 60 s, and a failure reports the errors of all threads, the last answer and the unfinished jobs.
 
+## Web interface upgrade
+
+Branch `feature/product-experience`. The backend, SDK, MCP server, benchmarks and their results are unchanged.
+
+| Phase | Result |
+|---|---|
+| 1 Foundation | Tailwind CSS 4, shadcn/ui, Lucide, GSAP. One set of color, type and status tokens for light and dark. |
+| 2 Homepage | Interactive before/after comparison, causes, protections, measured results next to their limits, what is not promised. |
+| 3 Walkthrough | Seven steps with an animated dependency diagram. Illustration and live mode share the picture, not the data. |
+| 4 Live demo | Seven real actions, each with purpose, mechanism, reason and the backend's answer including raw responses. |
+| 5 Console | All views kept. New: artifact list, revisions, rejected results, guarded reads, agent checks, expandable details, explained terms. |
+| 6 Learn | Architecture diagram, change sequence, version/generation/lease model to try, storage roles, workers, agents, the remaining gap. |
+| 7 Validation | See below. |
+
+Decisions:
+
+- **URLs.** `/graph`, `/activity`, `/artifacts/{id}`, `/demo` and `/benchmark` are unchanged. The overview moved from `/` to `/console`;
+  `/?ws=...` redirects there.
+- **No Vanta.js.** It would add three.js and a permanent WebGL animation that explains nothing.
+- **GSAP is not open source.** Its license is free of charge and fits this use. It is listed in THIRD_PARTY.md.
+- **Live mode never falls back to the illustration.** Without a backend it says so. An answer that does not fit the story is shown as unexpected.
+- **The demo has its own scenario.** It uses closing time 8 PM to 9 PM. The Python demos keep their fixtures.
+- **New demo actions use existing API routes.** Reading and revalidating use the read token, as an application would. The update step refuses to
+  run if the worker is no longer frozen, because the race would not happen.
+- **Not shown, because the API does not return it:** lease tokens, the list of attempts, and revisions older than the last 200 events of an artifact.
+
+Found and fixed on the way:
+
+- One live step failed when a single poll ran into its 5 s limit on a machine short of memory, although the backend had recorded the rejection.
+  Waiting now survives a lost answer, and errors appear next to the button.
+- The accessibility checks found labels that did not match the visible text, tables that could not be scrolled by keyboard, and low contrast.
+
+Verified on 2026-12-31:
+
+| Check | Result |
+|---|---|
+| Console unit tests, type check, lint, production and container build | 43 passed, clean |
+| Browser tests without a backend (12 pages, light and dark, 1280 and 375 px, loading, empty, unknown and failing states) | 36 passed |
+| Browser tests against the running containers | 3 passed |
+| `scripts/test-backend.sh` | 13 unit + 65 integration tests, 0 failures |
+| Python client, MCP and benchmark tests, `ruff check` | 21 + 9 + 7 passed, clean |
+| Race demo, worker kill, agent demo, smoke benchmark, short agent evaluation | all five passed |
+
+The browser tests ran in Microsoft Edge here. CI is set up to run them in Chromium, which has not happened yet because nothing was pushed.
+Firefox, Safari and screen readers were not tested.
+
 ## Open points
 
 - In another run a request right after a simulated outage got a 503. That is fail-closed and correct (the pool can still hand out a

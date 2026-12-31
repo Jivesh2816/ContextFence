@@ -106,7 +106,8 @@ test keeps the exporter stuck for its whole run and checks that updates, reads a
 - **Availability.** After a change, dependent artifacts are blocked until rebuilt. The benchmark reports this next to safety.
 - **A database query per read.** Redis saves loading bytes, not the check. With small payloads that saving is small.
 - **Dense graphs.** If an update affects a third of all artifacts, "rebuild only what is affected" saves little. In the dense benchmark
-  ContextFence ran the processor *more* often per update than both baselines and still blocked a fifth of the reads.
+  ContextFence ran the processor more often than the TTL cache, about as often as or more often than rebuilding everything, and still
+  blocked a fifth of the reads.
 - **Hot sources.** Publications that share a source take turns, because each locks the source row.
 
 ## Common questions

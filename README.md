@@ -134,17 +134,20 @@ the reply, and the service cannot know about inputs that an agent does not decla
 <!-- results:start -->
 | Graph | Strategy | Obsolete payloads | Reads answered with current data | Executions per update | Recovery p95 |
 |---|---|---:|---:|---:|---:|
-| [sparse](benchmarks/results/sparse/REPORT.md) | TTL cache, unguarded | 292 of 6,414 (4.6%) | 95.4% | 24.3 | n/a |
-| [sparse](benchmarks/results/sparse/REPORT.md) | Guarded, rebuild everything | 0 of 3,107 (0.0%) | 90.5% | 23.4 | 14.4 s |
-| [sparse](benchmarks/results/sparse/REPORT.md) | ContextFence, selective rebuild | 0 of 4,389 (0.0%) | 99.1% | 4.1 | 0.9 s |
-| [dense](benchmarks/results/dense/REPORT.md) | TTL cache, unguarded | 2,624 of 6,379 (41.1%) | 58.9% | 24.6 | n/a |
-| [dense](benchmarks/results/dense/REPORT.md) | Guarded, rebuild everything | 0 of 1,509 (0.0%) | 44.3% | 21.6 | 17.6 s |
-| [dense](benchmarks/results/dense/REPORT.md) | ContextFence, selective rebuild | 0 of 3,219 (0.0%) | 79.3% | 31.6 | 6.5 s |
+| [sparse](benchmarks/results/sparse/REPORT.md) | TTL cache, unguarded | 298 of 6,386 (4.7%) | 95.3% | 24.3 | n/a |
+| [sparse](benchmarks/results/sparse/REPORT.md) | Guarded, rebuild everything | 0 of 3,054 (0.0%) | 91.0% | 21.2 | 15.0 s |
+| [sparse](benchmarks/results/sparse/REPORT.md) | ContextFence, selective rebuild | 0 of 4,602 (0.0%) | 99.1% | 4.1 | 1.1 s |
+| [dense](benchmarks/results/dense/REPORT.md) | TTL cache, unguarded | 2,649 of 6,366 (41.6%) | 58.4% | 24.6 | n/a |
+| [dense](benchmarks/results/dense/REPORT.md) | Guarded, rebuild everything | 0 of 1,955 (0.0%) | 48.3% | 31.2 | 15.3 s |
+| [dense](benchmarks/results/dense/REPORT.md) | ContextFence, selective rebuild | 0 of 3,185 (0.0%) | 79.9% | 29.8 | 10.0 s |
 
-One laptop, 100 artifacts, simulated 20 ms processor, commit 80640c4+uncommitted.
+One laptop, 100 artifacts, simulated 20 ms processor, commit b6deb5c.
 
-**The dense graph is the unfavourable case.** One update affects 34 of 100 artifacts there, and ContextFence runs the processor *most* often: 31.6 times per update, against 24.6 and 21.6. It also blocks 21% of reads until the rebuilds finish. What it still offers is no obsolete payload and a faster recovery than rebuilding everything.
+**The dense graph is the unfavourable case.** One update affects 34 of 100 artifacts there, so rebuilding selectively saves little or nothing: 29.8 processor runs per update, against 31.2 for rebuilding everything and 24.6 for the TTL cache. ContextFence also blocks 20% of reads until the rebuilds finish.
 <!-- results:end -->
+
+The order of the last two is not stable. An [earlier run](PROGRESS.md#benchmark-runs) of the same dense benchmark measured 31.6 runs for
+ContextFence and 21.6 for rebuilding everything. A strategy that falls behind drops outdated jobs unrun, which makes it look cheaper.
 
 These numbers compare strategies on one machine with synthetic data and a simulated processor. They do not predict production.
 Rerun with `./scripts/run-benchmark.sh sparse dense` (about six minutes). Methods and limits are in each report.
@@ -155,9 +158,9 @@ An agent that reads over MCP, with a source change forced between its read and i
 | Agent | Obsolete answers | Discarded and recovered | Answers with the database down | Added by the check, p50 / p95 |
 |---|---:|---:|---:|---:|
 | Trusts its first read | 40 of 40 | 0 | 3 of 3 | none |
-| Revalidates before answering | 0 of 40 | 40 | 0 of 3 | 27 / 36 ms |
+| Revalidates before answering | 0 of 40 | 40 | 0 of 3 | 23 / 37 ms |
 
-**The remaining race:** a change right *after* the check still gets through (20 of 20 answers were obsolete), and one *during* the check usually does (18 of 20). [Report](benchmarks/results/agent/REPORT.md).
+**The remaining race:** a change right *after* the check still gets through (20 of 20 answers were obsolete), and one *during* the check usually does (17 of 20). [Report](benchmarks/results/agent/REPORT.md).
 <!-- agent:end -->
 
 ## Tracing

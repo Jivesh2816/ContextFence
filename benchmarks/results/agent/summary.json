@@ -7,7 +7,7 @@
     "dockerMemoryGiB": 3.7,
     "dockerVersion": "29.7.2",
     "python": "3.13.9",
-    "commit": "643b6bd"
+    "commit": "b6deb5c"
   },
   "repetitions": 20,
   "results": [
@@ -20,8 +20,8 @@
       "discardedAnswers": 0,
       "recoveredRuns": 0,
       "abstained": 0,
-      "elapsedP50Ms": 29.47,
-      "elapsedP95Ms": 40.49,
+      "elapsedP50Ms": 25.1,
+      "elapsedP95Ms": 41.69,
       "checkP50Ms": null,
       "checkP95Ms": null
     },
@@ -34,10 +34,10 @@
       "discardedAnswers": 0,
       "recoveredRuns": 0,
       "abstained": 0,
-      "elapsedP50Ms": 58.05,
-      "elapsedP95Ms": 101.97,
-      "checkP50Ms": 26.8,
-      "checkP95Ms": 35.9
+      "elapsedP50Ms": 48.1,
+      "elapsedP95Ms": 74.66,
+      "checkP50Ms": 22.58,
+      "checkP95Ms": 37.17
     },
     {
       "scenario": "update_before_check",
@@ -48,8 +48,8 @@
       "discardedAnswers": 0,
       "recoveredRuns": 0,
       "abstained": 0,
-      "elapsedP50Ms": 30.52,
-      "elapsedP95Ms": 47.79,
+      "elapsedP50Ms": 27.4,
+      "elapsedP95Ms": 89.01,
       "checkP50Ms": null,
       "checkP95Ms": null
     },
@@ -62,10 +62,10 @@
       "discardedAnswers": 20,
       "recoveredRuns": 20,
       "abstained": 0,
-      "elapsedP50Ms": 414.85,
-      "elapsedP95Ms": 500.26,
+      "elapsedP50Ms": 412.87,
+      "elapsedP95Ms": 824.21,
       "checkP50Ms": 15.16,
-      "checkP95Ms": 36.14
+      "checkP95Ms": 23.75
     },
     {
       "scenario": "one_of_two_changes",
@@ -76,8 +76,8 @@
       "discardedAnswers": 0,
       "recoveredRuns": 0,
       "abstained": 0,
-      "elapsedP50Ms": 37.4,
-      "elapsedP95Ms": 66.19,
+      "elapsedP50Ms": 38.8,
+      "elapsedP95Ms": 50.16,
       "checkP50Ms": null,
       "checkP95Ms": null
     },
@@ -90,10 +90,10 @@
       "discardedAnswers": 20,
       "recoveredRuns": 20,
       "abstained": 0,
-      "elapsedP50Ms": 448.26,
-      "elapsedP95Ms": 526.78,
-      "checkP50Ms": 14.03,
-      "checkP95Ms": 21.36
+      "elapsedP50Ms": 440.2,
+      "elapsedP95Ms": 506.38,
+      "checkP50Ms": 14.12,
+      "checkP95Ms": 20.31
     },
     {
       "scenario": "same_sources_rebuilt",
@@ -104,8 +104,8 @@
       "discardedAnswers": 0,
       "recoveredRuns": 0,
       "abstained": 0,
-      "elapsedP50Ms": 191.28,
-      "elapsedP95Ms": 235.73,
+      "elapsedP50Ms": 188.42,
+      "elapsedP95Ms": 223.66,
       "checkP50Ms": null,
       "checkP95Ms": null
     },
@@ -118,10 +118,10 @@
       "discardedAnswers": 20,
       "recoveredRuns": 20,
       "abstained": 0,
-      "elapsedP50Ms": 224.1,
-      "elapsedP95Ms": 347.42,
-      "checkP50Ms": 16.17,
-      "checkP95Ms": 33.8
+      "elapsedP50Ms": 227.12,
+      "elapsedP95Ms": 265.54,
+      "checkP50Ms": 12.37,
+      "checkP95Ms": 20.96
     },
     {
       "scenario": "database_down",
@@ -132,8 +132,8 @@
       "discardedAnswers": 0,
       "recoveredRuns": 0,
       "abstained": 0,
-      "elapsedP50Ms": 1237.79,
-      "elapsedP95Ms": 1889.25,
+      "elapsedP50Ms": 752.75,
+      "elapsedP95Ms": 1507.89,
       "checkP50Ms": null,
       "checkP95Ms": null
     },
@@ -146,10 +146,10 @@
       "discardedAnswers": 3,
       "recoveredRuns": 0,
       "abstained": 3,
-      "elapsedP50Ms": 5065.14,
-      "elapsedP95Ms": 5132.49,
-      "checkP50Ms": 2012.19,
-      "checkP95Ms": 2014.33
+      "elapsedP50Ms": 6967.35,
+      "elapsedP95Ms": 7032.74,
+      "checkP50Ms": 2011.29,
+      "checkP95Ms": 2014.24
     },
     {
       "scenario": "overlapping_update",
@@ -160,8 +160,8 @@
       "discardedAnswers": 0,
       "recoveredRuns": 0,
       "abstained": 0,
-      "elapsedP50Ms": 16.9,
-      "elapsedP95Ms": 27.93,
+      "elapsedP50Ms": 10.36,
+      "elapsedP95Ms": 14.5,
       "checkP50Ms": null,
       "checkP95Ms": null
     },
@@ -170,14 +170,14 @@
       "strategy": "read_and_revalidate",
       "runs": 20,
       "answered": 20,
-      "obsoleteAnswers": 18,
-      "discardedAnswers": 2,
-      "recoveredRuns": 2,
+      "obsoleteAnswers": 17,
+      "discardedAnswers": 3,
+      "recoveredRuns": 3,
       "abstained": 0,
-      "elapsedP50Ms": 28.26,
-      "elapsedP95Ms": 196.46,
-      "checkP50Ms": 14.05,
-      "checkP95Ms": 28.33
+      "elapsedP50Ms": 20.98,
+      "elapsedP95Ms": 368.57,
+      "checkP50Ms": 11.14,
+      "checkP95Ms": 15.45
     },
     {
       "scenario": "update_after_check",
@@ -188,8 +188,8 @@
       "discardedAnswers": 0,
       "recoveredRuns": 0,
       "abstained": 0,
-      "elapsedP50Ms": 11.95,
-      "elapsedP95Ms": 19.82,
+      "elapsedP50Ms": 8.91,
+      "elapsedP95Ms": 18.28,
       "checkP50Ms": null,
       "checkP95Ms": null
     },
@@ -202,10 +202,10 @@
       "discardedAnswers": 0,
       "recoveredRuns": 0,
       "abstained": 0,
-      "elapsedP50Ms": 24.52,
-      "elapsedP95Ms": 51.72,
-      "checkP50Ms": 12.18,
-      "checkP95Ms": 18.89
+      "elapsedP50Ms": 16.7,
+      "elapsedP95Ms": 55.33,
+      "checkP50Ms": 9.19,
+      "checkP95Ms": 28.01
     }
   ]
 }

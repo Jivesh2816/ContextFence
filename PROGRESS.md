@@ -11,7 +11,7 @@ Resumable record of what is built **and verified**. Specs: [PRD.md](PRD.md), [DE
 | 5 Core verification and delivery | **Passed** | FR-11 |
 | 6 Agent context reliability | **Passed** | FR-15, 16 |
 | 7 Observability and agent evaluation | **Passed** | FR-17 |
-| 8 Release | **Verified locally and in CI**, repository private | FR-13, 14, 18, 19 deferred |
+| 8 Release | **Verified locally and in CI** | FR-13, 14, 18, 19 deferred |
 
 ## Environment and versions
 
@@ -129,10 +129,22 @@ Verified from a fresh clone with new volumes and a new Python environment:
 | `scripts/run-benchmark.sh smoke` and `agent --repetitions 3` | passed |
 | Console image build | passed. In the working copy: 12 tests, type check and lint |
 
-The full benchmark ran on commit 80640c4. Its label says `+uncommitted` because the report formatter `render.py` was edited during the
-run. No measured code differed.
+### Benchmark runs
+
+The published results come from commit b6deb5c with a clean working tree. They replace a run of commit 80640c4 that was labelled
+`+uncommitted`, because the report formatter had been edited during it. Both runs measured the same strategies and settings:
+
+| Dense graph | Obsolete, TTL | Obsolete, guarded | Current reads (TTL / everything / selective) | Runs per update (same order) | Recovery p95, selective |
+|---|---:|---:|---:|---:|---:|
+| 80640c4+uncommitted | 41.1% | 0 | 58.9 / 44.3 / 79.3% | 24.6 / 21.6 / 31.6 | 6.5 s |
+| b6deb5c | 41.6% | 0 | 58.4 / 48.3 / 79.9% | 24.6 / 31.2 / 29.8 | 10.0 s |
+
+Safety and availability agree. Processor runs and recovery time vary too much between runs to rank the two guarded strategies by them.
 
 ## Release review
+
+- **History.** Before publication the commit history was filtered to remove a private email address and personal notes. The commits, their
+  dates, messages and code are unchanged otherwise. Commit IDs quoted in files were translated to match.
 
 - **Secrets and history.** gitleaks over all commits: one hit, the documented local default `local-demo-reader` in a README example.
 - **Known vulnerabilities.** `npm audit` and the OSV database (188 Python and Java packages): none on 2026-12-30.
@@ -142,7 +154,7 @@ run. No measured code differed.
 - **Fixed, portability.** `mvnw` and all but one script were committed without the executable bit, so the quick start would have failed on
   Linux and macOS. One sequence diagram in DESIGN.md did not render.
 - `scripts/test-backend.sh` afterwards: 13 unit + 65 integration tests, 0 failures.
-- **GitHub Actions**, first run (commit 6c45a93), all four jobs passed: 13 + 65 backend, 13 console, 30 client and MCP, 7 benchmark tests,
+- **GitHub Actions**, first run (in the private development repository), all four jobs passed: 13 + 65 backend, 13 console, 30 client and MCP, 7 benchmark tests,
   then the race demo, worker kill, traced agent demo, smoke benchmark and short agent evaluation on Linux.
 
 ### The stuck concurrency test

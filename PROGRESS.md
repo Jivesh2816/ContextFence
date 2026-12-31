@@ -11,7 +11,7 @@ Resumable record of what is built **and verified**. Specs: [PRD.md](PRD.md), [DE
 | 5 Core verification and delivery | **Passed** | FR-11 |
 | 6 Agent context reliability | **Passed** | FR-15, 16 |
 | 7 Observability and agent evaluation | **Passed** | FR-17 |
-| 8 Release | **Local release verified**, nothing published | FR-13, 14, 18, 19 deferred |
+| 8 Release | **Verified locally and in CI**, repository private | FR-13, 14, 18, 19 deferred |
 
 ## Environment and versions
 
@@ -142,6 +142,8 @@ run. No measured code differed.
 - **Fixed, portability.** `mvnw` and all but one script were committed without the executable bit, so the quick start would have failed on
   Linux and macOS. One sequence diagram in DESIGN.md did not render.
 - `scripts/test-backend.sh` afterwards: 13 unit + 65 integration tests, 0 failures.
+- **GitHub Actions**, first run (commit 6c45a93), all four jobs passed: 13 + 65 backend, 13 console, 30 client and MCP, 7 benchmark tests,
+  then the race demo, worker kill, traced agent demo, smoke benchmark and short agent evaluation on Linux.
 
 ### The stuck concurrency test
 

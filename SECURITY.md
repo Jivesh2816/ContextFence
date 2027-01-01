@@ -15,6 +15,7 @@ issue that asks for a private contact and leave out the details.
 - Request bodies are capped before they are parsed. Payload, recipe, fan-in, workspace and processor output sizes are limited too.
 - Logs and traces carry IDs and outcomes, not content or tokens. Internal error messages are not returned.
 - The browser never receives a token. The console forwards a fixed list of read-only routes.
+- The demo route of the console is off by default, answers only same-site requests to a loopback host name, and accepts only a fixed list of steps.
 - The MCP server offers no tool that writes, and no tool accepts a token or workspace.
 
 ## Before exposing it to anyone else

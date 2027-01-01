@@ -14,6 +14,8 @@ export interface Graph { sources: SourceNode[]; artifacts: ArtifactSummary[]; ed
 export interface ArtifactRead {
   artifactId: string; status: Freshness; revisionId?: string; generation?: number; rebuilding?: boolean;
   reason?: string; payload?: { text: string }; validatedAt?: string;
+  sourceVersions?: { sourceId: string; slug: string; version: number }[];
+  mismatches?: { sourceId: string; slug: string; pinned: number | null; current: number }[];
 }
 export interface Lineage {
   artifactId: string; status: Freshness; revisionId?: string; generation?: number;
@@ -23,7 +25,8 @@ export interface Lineage {
 }
 export interface Job {
   id: string; artifactId: string; artifactSlug: string; generation: number; state: JobState; attemptCount: number;
-  failures: number; lastReason: string | null; createdAt: string; finishedAt: string | null;
+  failures: number; lastReason: string | null; leaseExpiresAt: string | null; nextRunAt: string | null; createdAt: string;
+  finishedAt: string | null;
 }
 export interface TimelineEvent {
   id: string; seq: number; type: string; subject: string | null; sourceId: string | null; artifactId: string | null;

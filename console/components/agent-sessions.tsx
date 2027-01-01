@@ -1,11 +1,13 @@
 "use client";
 
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { agentSessions, type Round } from "@/lib/agent-sessions";
 import { reasonText } from "@/lib/describe";
 import type { Page, TimelineEvent } from "@/lib/types";
 import { usePoll } from "@/lib/use-poll";
-import { useWorkspacePath } from "./shell";
-import { Badge } from "./status";
+import { Load, Num, NumHead } from "./console-ui";
+import { StatusBadge } from "./status";
+import { useWorkspacePath } from "./workspace";
 
 const VERDICTS = {
   VALID: { label: "Valid when checked", icon: "✓", tone: "good" },
@@ -17,32 +19,24 @@ const contextText = (round: Round) =>
   round.contexts.map((c) => `${c.name} @ ${c.revisionId.slice(0, 8)}`).join(", ") || "none";
 
 export function AgentSessions() {
-  const { data } = usePoll<Page<TimelineEvent>>(useWorkspacePath("events?limit=200"));
-  if (!data) return null;
-  const sessions = agentSessions(data.items);
-  if (sessions.length === 0) {
-    return <p className="empty">No agent has read context here. Run <code>./scripts/run-agent-demo.sh</code> to see one.</p>;
-  }
+  const events = usePoll<Page<TimelineEvent>>(useWorkspacePath("events?limit=200"));
   return (
-    <>
-      {sessions.slice(0, 5).map((session) => (
-        <div className="scroll" key={session.id}>
-          <table>
-            <caption>Session {session.id.slice(0, 8)}</caption>
-            <thead><tr><th className="num">Answer</th><th>Revisions it used</th><th className="num">Blocked reads</th><th>Check</th><th>Reason</th></tr></thead>
-            <tbody>{session.rounds.map((round, i) => (
-              <tr key={round.id}>
-                <td className="num">{i + 1}</td><td>{contextText(round)}</td><td className="num">{round.blocked}</td>
-                <td><Badge {...VERDICTS[round.verdict]} /></td><td className="muted">{reasonText(round.reason)}</td>
-              </tr>
-            ))}</tbody>
-          </table>
-        </div>
+    <Load from={events} isEmpty={(d) => agentSessions(d.items).length === 0}
+      empty={<>No agent has read context here. The last step of the live demo adds one, and so does <code>./scripts/run-agent-demo.sh</code>.</>}>
+      {(d) => agentSessions(d.items).slice(0, 5).map((session) => (
+        <section key={session.id} className="mb-8">
+          <h3 className="mb-2">Agent <code>{session.id.slice(0, 24)}</code></h3>
+          <Table>
+            <TableHeader><TableRow><TableHead>Answer</TableHead><TableHead>Revisions it used</TableHead><NumHead>Blocked reads</NumHead><TableHead>Check</TableHead><TableHead>Reason</TableHead></TableRow></TableHeader>
+            <TableBody>{session.rounds.map((round, i) => (
+              <TableRow key={round.id}>
+                <TableCell>{i + 1}</TableCell><TableCell>{contextText(round)}</TableCell><Num>{round.blocked}</Num>
+                <TableCell><StatusBadge {...VERDICTS[round.verdict]} /></TableCell><TableCell className="text-muted-foreground">{reasonText(round.reason)}</TableCell>
+              </TableRow>
+            ))}</TableBody>
+          </Table>
+        </section>
       ))}
-      <p className="muted">
-        Built from what the API observed in the last 200 events. The API never sees an answer. A missing check means that the
-        agent is still working, gave up, or could not reach the database.
-      </p>
-    </>
+    </Load>
   );
 }

@@ -214,7 +214,9 @@ Verified on 2026-12-31:
 | Python client, MCP and benchmark tests, `ruff check` | 21 + 9 + 7 passed, clean |
 | Race demo, worker kill, agent demo, smoke benchmark, short agent evaluation | all five passed |
 
-The browser tests ran in Microsoft Edge here. CI is set up to run them in Chromium, which has not happened yet because nothing was pushed.
+The browser tests ran in Microsoft Edge here; CI runs them in Chromium. The first CI run passed the backend, console and Python jobs. The
+end-to-end job stopped before its browser tests, because the console container had no health check and the first request came too early.
+It has one now, and CI waits for it.
 Firefox, Safari and screen readers were not tested.
 
 ## Open points

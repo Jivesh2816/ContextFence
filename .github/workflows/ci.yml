@@ -71,8 +71,7 @@ jobs:
         with: {node-version: 22, cache: npm, cache-dependency-path: console/package-lock.json}
       - name: Browser tests against the running stack
         run: |
-          docker compose up -d --build console
-          curl --retry 30 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://localhost:3000/learn
+          docker compose up -d --build --wait
           cd console && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
           UI_LIVE_URL=http://localhost:3000 npm run test:ui
       - run: docker compose down -v
